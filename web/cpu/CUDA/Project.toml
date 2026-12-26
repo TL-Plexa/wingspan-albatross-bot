@@ -1,0 +1,6 @@
+name = "CUDA"
+uuid = "7c1e4c52-6f0b-4a7e-9d53-2b8f5a1c0e91"
+version = "0.0.1"
+
+[deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"

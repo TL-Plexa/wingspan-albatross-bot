@@ -1,0 +1,44 @@
+id,name,category,kind,param,first_count,mid_count,top_count,first_points,mid_points,top_points,per_item
+1,"Backyard Birder",9,eligibility_tiered,6:6;4:3;-1:0,5,0,7,3,0,6,0
+2,"Bird Bander",9,eligibility_tiered,5:7;3:4;-1:0,4,0,6,4,0,7,0
+3,"Bird Counter",9,eligibility_linear,2,0,0,0,0,0,0,2
+4,"Bird Feeder",9,eligibility_tiered,7:7;4:3;-1:0,5,0,8,3,0,7,0
+5,"Diet Specialist",1,eligibility_tiered,3:6;1:3;-1:0,2,0,4,3,0,6,0
+6,"Enclosure Builder",5,eligibility_tiered,5:7;3:4;-1:0,4,0,6,4,0,7,0
+7,"Endangered Species Protector",9,eligibility_linear,3,0,0,0,0,0,0,3
+8,"Falconer",9,eligibility_linear,2,0,0,0,0,0,0,2
+9,"Fishery Manager",7,eligibility_tiered,3:8;1:3;-1:0,2,0,4,3,0,8,0
+10,"Food Web Expert",1,eligibility_linear,2,0,0,0,0,0,0,2
+11,"Forester",9,eligibility_tiered,4:8;2:4;-1:0,3,0,5,4,0,8,0
+12,"Large Bird Specialist",1,eligibility_tiered,5:6;3:3;-1:0,4,0,6,3,0,6,0
+13,"Nest Box Builder",5,eligibility_tiered,5:7;3:4;-1:0,4,0,6,4,0,7,0
+14,"Omnivore Expert",1,eligibility_linear,2,0,0,0,0,0,0,2
+15,"Passerine Specialist",1,eligibility_tiered,5:6;3:3;-1:0,4,0,6,3,0,6,0
+16,"Platform Builder",5,eligibility_tiered,5:7;3:4;-1:0,4,0,6,4,0,7,0
+17,"Prairie Manager",7,eligibility_tiered,3:8;1:3;-1:0,2,0,4,3,0,8,0
+18,"Rodentologist",9,eligibility_linear,2,0,0,0,0,0,0,2
+19,"Small Clutch Specialist",1,eligibility_tiered,7:7;4:3;-1:0,5,0,8,3,0,7,0
+20,"Viticulturalist",9,eligibility_tiered,3:7;1:3;-1:0,2,0,4,3,0,7,0
+21,"Wetland Scientist",7,eligibility_tiered,4:7;2:3;-1:0,3,0,5,3,0,7,0
+22,"Wildlife Gardener",9,eligibility_tiered,5:7;3:4;-1:0,4,0,6,4,0,7,0
+23,"Avian Theriogenologist",9,code,avian_theriogenologist_scorer,5,0,7,4,0,7,0
+24,"Breeding Manager",7,code,breeding_manager_scorer,0,0,0,0,0,0,1
+25,"Citizen Scientist",7,code,citizen_scientist_scorer,4,0,7,3,0,6,0
+26,"Oologist",9,code,oologist_scorer,7,0,9,3,0,6,0
+27,"Pallet Dissector",9,code,pallet_dissector_scorer,2,0,4,3,0,6,0
+28,"Forest Population Monitor",9,code,make_population_monitor_scorer:1,2,4,5,3,5,8,0
+29,"Grassland Population Monitor",9,code,make_population_monitor_scorer:2,2,4,5,3,5,8,0
+30,"Wetland Population Monitor",9,code,make_population_monitor_scorer:3,2,4,5,3,5,8,0
+31,"Behaviorist",9,code,behaviorist_scorer,0,0,0,0,0,0,3
+32,"Ecologist",9,code,ecologist_scorer,0,0,0,0,0,0,2
+33,"Ethologist",9,code,ethologist_scorer,0,0,0,0,0,0,2
+34,"Forest Data Analyst",9,code,make_data_analyst_scorer:1,3,4,5,3,5,8,0
+35,"Grassland Data Analyst",9,code,make_data_analyst_scorer:2,3,4,5,3,5,8,0
+36,"Wetland Data Analyst",9,code,make_data_analyst_scorer:3,3,4,5,3,5,8,0
+37,"Forest Ranger",9,code,make_ranger_scorer:1,3,4,5,3,5,8,0
+38,"Grassland Ranger",9,code,make_ranger_scorer:2,3,4,5,3,5,8,0
+39,"Wetland Ranger",9,code,make_ranger_scorer:3,3,4,5,3,5,8,0
+40,"Mechanical Engineer",9,code,mechanical_engineer_scorer,1,0,2,3,0,8,0
+41,"Site Selection Expert",1,code,site_selection_expert_scorer,0,0,0,0,0,0,0
+42,"Visionary Leader",9,code,visionary_leader_scorer,5,0,8,4,0,7,0
+43,"Winter Feeder",9,code,winter_feeder_scorer,4,0,7,4,0,7,0

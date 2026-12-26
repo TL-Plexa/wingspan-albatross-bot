@@ -1,0 +1,851 @@
+{
+ "format": "attn-export-1",
+ "token_layout": 3,
+ "cfg": {
+  "dim": 128,
+  "heads": 4,
+  "layers": 4,
+  "ff": 512,
+  "dropout": 0.1,
+  "opt_w": 183,
+  "ctx_w": 0,
+  "head": 0,
+  "judged": 0,
+  "bird_first": 1,
+  "power_light": 1,
+  "key_emb": 2580,
+  "bonus_opt": 1,
+  "card_opt": 1,
+  "card_opt_fix": 1,
+  "layout": 3,
+  "power_hash": "f006c0e0f49fd949"
+ },
+ "pool": "standard",
+ "opt_pad": 183,
+ "ctx_pad": 477,
+ "step": 7200,
+ "checkpoint": "attn_upF_r18.pt",
+ "tensors": [
+  {
+   "name": "opt_W",
+   "shape": [
+    5,
+    183,
+    128
+   ],
+   "offset": 0
+  },
+  {
+   "name": "opt_b",
+   "shape": [
+    5,
+    128
+   ],
+   "offset": 468480
+  },
+  {
+   "name": "no_pend",
+   "shape": [
+    128
+   ],
+   "offset": 471040
+  },
+  {
+   "name": "play_flag",
+   "shape": [
+    128
+   ],
+   "offset": 471552
+  },
+  {
+   "name": "known_flag",
+   "shape": [
+    128
+   ],
+   "offset": 472064
+  },
+  {
+   "name": "pow_table",
+   "shape": [
+    512,
+    564
+   ],
+   "offset": 472576
+  },
+  {
+   "name": "stem_card.weight",
+   "shape": [
+    128,
+    119
+   ],
+   "offset": 1627648
+  },
+  {
+   "name": "stem_card.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1688576
+  },
+  {
+   "name": "stem_bonus.weight",
+   "shape": [
+    128,
+    4
+   ],
+   "offset": 1689088
+  },
+  {
+   "name": "stem_bonus.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1691136
+  },
+  {
+   "name": "stem_goal.weight",
+   "shape": [
+    128,
+    12
+   ],
+   "offset": 1691648
+  },
+  {
+   "name": "stem_goal.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1697792
+  },
+  {
+   "name": "stem_global.weight",
+   "shape": [
+    128,
+    48
+   ],
+   "offset": 1698304
+  },
+  {
+   "name": "stem_global.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1722880
+  },
+  {
+   "name": "stem_setup.weight",
+   "shape": [
+    128,
+    48
+   ],
+   "offset": 1723392
+  },
+  {
+   "name": "stem_setup.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1747968
+  },
+  {
+   "name": "stem_row.weight",
+   "shape": [
+    128,
+    26
+   ],
+   "offset": 1748480
+  },
+  {
+   "name": "stem_row.bias",
+   "shape": [
+    128
+   ],
+   "offset": 1761792
+  },
+  {
+   "name": "type_emb.weight",
+   "shape": [
+    13,
+    128
+   ],
+   "offset": 1762304
+  },
+  {
+   "name": "pos_emb.weight",
+   "shape": [
+    30,
+    128
+   ],
+   "offset": 1768960
+  },
+  {
+   "name": "card_emb.weight",
+   "shape": [
+    512,
+    128
+   ],
+   "offset": 1784320
+  },
+  {
+   "name": "bonus_emb.weight",
+   "shape": [
+    64,
+    128
+   ],
+   "offset": 2046464
+  },
+  {
+   "name": "goal_emb.weight",
+   "shape": [
+    64,
+    128
+   ],
+   "offset": 2079232
+  },
+  {
+   "name": "phase_emb.weight",
+   "shape": [
+    23,
+    128
+   ],
+   "offset": 2112000
+  },
+  {
+   "name": "enc.layers.0.self_attn.in_proj_weight",
+   "shape": [
+    384,
+    128
+   ],
+   "offset": 2123776
+  },
+  {
+   "name": "enc.layers.0.self_attn.in_proj_bias",
+   "shape": [
+    384
+   ],
+   "offset": 2320384
+  },
+  {
+   "name": "enc.layers.0.self_attn.out_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 2321920
+  },
+  {
+   "name": "enc.layers.0.self_attn.out_proj.bias",
+   "shape": [
+    128
+   ],
+   "offset": 2387456
+  },
+  {
+   "name": "enc.layers.0.linear1.weight",
+   "shape": [
+    512,
+    128
+   ],
+   "offset": 2387968
+  },
+  {
+   "name": "enc.layers.0.linear1.bias",
+   "shape": [
+    512
+   ],
+   "offset": 2650112
+  },
+  {
+   "name": "enc.layers.0.linear2.weight",
+   "shape": [
+    128,
+    512
+   ],
+   "offset": 2652160
+  },
+  {
+   "name": "enc.layers.0.linear2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 2914304
+  },
+  {
+   "name": "enc.layers.0.norm1.weight",
+   "shape": [
+    128
+   ],
+   "offset": 2914816
+  },
+  {
+   "name": "enc.layers.0.norm1.bias",
+   "shape": [
+    128
+   ],
+   "offset": 2915328
+  },
+  {
+   "name": "enc.layers.0.norm2.weight",
+   "shape": [
+    128
+   ],
+   "offset": 2915840
+  },
+  {
+   "name": "enc.layers.0.norm2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 2916352
+  },
+  {
+   "name": "enc.layers.1.self_attn.in_proj_weight",
+   "shape": [
+    384,
+    128
+   ],
+   "offset": 2916864
+  },
+  {
+   "name": "enc.layers.1.self_attn.in_proj_bias",
+   "shape": [
+    384
+   ],
+   "offset": 3113472
+  },
+  {
+   "name": "enc.layers.1.self_attn.out_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 3115008
+  },
+  {
+   "name": "enc.layers.1.self_attn.out_proj.bias",
+   "shape": [
+    128
+   ],
+   "offset": 3180544
+  },
+  {
+   "name": "enc.layers.1.linear1.weight",
+   "shape": [
+    512,
+    128
+   ],
+   "offset": 3181056
+  },
+  {
+   "name": "enc.layers.1.linear1.bias",
+   "shape": [
+    512
+   ],
+   "offset": 3443200
+  },
+  {
+   "name": "enc.layers.1.linear2.weight",
+   "shape": [
+    128,
+    512
+   ],
+   "offset": 3445248
+  },
+  {
+   "name": "enc.layers.1.linear2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 3707392
+  },
+  {
+   "name": "enc.layers.1.norm1.weight",
+   "shape": [
+    128
+   ],
+   "offset": 3707904
+  },
+  {
+   "name": "enc.layers.1.norm1.bias",
+   "shape": [
+    128
+   ],
+   "offset": 3708416
+  },
+  {
+   "name": "enc.layers.1.norm2.weight",
+   "shape": [
+    128
+   ],
+   "offset": 3708928
+  },
+  {
+   "name": "enc.layers.1.norm2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 3709440
+  },
+  {
+   "name": "enc.layers.2.self_attn.in_proj_weight",
+   "shape": [
+    384,
+    128
+   ],
+   "offset": 3709952
+  },
+  {
+   "name": "enc.layers.2.self_attn.in_proj_bias",
+   "shape": [
+    384
+   ],
+   "offset": 3906560
+  },
+  {
+   "name": "enc.layers.2.self_attn.out_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 3908096
+  },
+  {
+   "name": "enc.layers.2.self_attn.out_proj.bias",
+   "shape": [
+    128
+   ],
+   "offset": 3973632
+  },
+  {
+   "name": "enc.layers.2.linear1.weight",
+   "shape": [
+    512,
+    128
+   ],
+   "offset": 3974144
+  },
+  {
+   "name": "enc.layers.2.linear1.bias",
+   "shape": [
+    512
+   ],
+   "offset": 4236288
+  },
+  {
+   "name": "enc.layers.2.linear2.weight",
+   "shape": [
+    128,
+    512
+   ],
+   "offset": 4238336
+  },
+  {
+   "name": "enc.layers.2.linear2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 4500480
+  },
+  {
+   "name": "enc.layers.2.norm1.weight",
+   "shape": [
+    128
+   ],
+   "offset": 4500992
+  },
+  {
+   "name": "enc.layers.2.norm1.bias",
+   "shape": [
+    128
+   ],
+   "offset": 4501504
+  },
+  {
+   "name": "enc.layers.2.norm2.weight",
+   "shape": [
+    128
+   ],
+   "offset": 4502016
+  },
+  {
+   "name": "enc.layers.2.norm2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 4502528
+  },
+  {
+   "name": "enc.layers.3.self_attn.in_proj_weight",
+   "shape": [
+    384,
+    128
+   ],
+   "offset": 4503040
+  },
+  {
+   "name": "enc.layers.3.self_attn.in_proj_bias",
+   "shape": [
+    384
+   ],
+   "offset": 4699648
+  },
+  {
+   "name": "enc.layers.3.self_attn.out_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 4701184
+  },
+  {
+   "name": "enc.layers.3.self_attn.out_proj.bias",
+   "shape": [
+    128
+   ],
+   "offset": 4766720
+  },
+  {
+   "name": "enc.layers.3.linear1.weight",
+   "shape": [
+    512,
+    128
+   ],
+   "offset": 4767232
+  },
+  {
+   "name": "enc.layers.3.linear1.bias",
+   "shape": [
+    512
+   ],
+   "offset": 5029376
+  },
+  {
+   "name": "enc.layers.3.linear2.weight",
+   "shape": [
+    128,
+    512
+   ],
+   "offset": 5031424
+  },
+  {
+   "name": "enc.layers.3.linear2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 5293568
+  },
+  {
+   "name": "enc.layers.3.norm1.weight",
+   "shape": [
+    128
+   ],
+   "offset": 5294080
+  },
+  {
+   "name": "enc.layers.3.norm1.bias",
+   "shape": [
+    128
+   ],
+   "offset": 5294592
+  },
+  {
+   "name": "enc.layers.3.norm2.weight",
+   "shape": [
+    128
+   ],
+   "offset": 5295104
+  },
+  {
+   "name": "enc.layers.3.norm2.bias",
+   "shape": [
+    128
+   ],
+   "offset": 5295616
+  },
+  {
+   "name": "norm.weight",
+   "shape": [
+    128
+   ],
+   "offset": 5296128
+  },
+  {
+   "name": "norm.bias",
+   "shape": [
+    128
+   ],
+   "offset": 5296640
+  },
+  {
+   "name": "act_emb.weight",
+   "shape": [
+    162,
+    128
+   ],
+   "offset": 5297152
+  },
+  {
+   "name": "qphase_emb.weight",
+   "shape": [
+    23,
+    128
+   ],
+   "offset": 5380096
+  },
+  {
+   "name": "score.0.weight",
+   "shape": [
+    640
+   ],
+   "offset": 5391872
+  },
+  {
+   "name": "score.0.bias",
+   "shape": [
+    640
+   ],
+   "offset": 5394432
+  },
+  {
+   "name": "score.1.weight",
+   "shape": [
+    512,
+    640
+   ],
+   "offset": 5396992
+  },
+  {
+   "name": "score.1.bias",
+   "shape": [
+    512
+   ],
+   "offset": 6707712
+  },
+  {
+   "name": "score.4.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "offset": 6709760
+  },
+  {
+   "name": "score.4.bias",
+   "shape": [
+    512
+   ],
+   "offset": 7758336
+  },
+  {
+   "name": "score.6.weight",
+   "shape": [
+    1,
+    512
+   ],
+   "offset": 7760384
+  },
+  {
+   "name": "score.6.bias",
+   "shape": [
+    1
+   ],
+   "offset": 7762432
+  },
+  {
+   "name": "stem_gx.weight",
+   "shape": [
+    128,
+    25
+   ],
+   "offset": 7762436
+  },
+  {
+   "name": "play_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 7775236
+  },
+  {
+   "name": "stem_btier.weight",
+   "shape": [
+    128,
+    3
+   ],
+   "offset": 7840772
+  },
+  {
+   "name": "stem_gopp.weight",
+   "shape": [
+    128,
+    1
+   ],
+   "offset": 7842308
+  },
+  {
+   "name": "bon_link.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 7842820
+  },
+  {
+   "name": "known_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 7908356
+  },
+  {
+   "name": "pow_proj.weight",
+   "shape": [
+    128,
+    564
+   ],
+   "offset": 7973892
+  },
+  {
+   "name": "light_proj.weight",
+   "shape": [
+    128,
+    12
+   ],
+   "offset": 8262660
+  },
+  {
+   "name": "key_emb.weight",
+   "shape": [
+    2580,
+    128
+   ],
+   "offset": 8268804
+  },
+  {
+   "name": "kpfx_emb.weight",
+   "shape": [
+    8,
+    128
+   ],
+   "offset": 9589764
+  },
+  {
+   "name": "bopt_glob.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9593860
+  },
+  {
+   "name": "bopt_kept.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9659396
+  },
+  {
+   "name": "bopt_link.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9724932
+  },
+  {
+   "name": "bopt_num.weight",
+   "shape": [
+    128,
+    8
+   ],
+   "offset": 9790468
+  },
+  {
+   "name": "copt_glob.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9794564
+  },
+  {
+   "name": "copt_kept.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9860100
+  },
+  {
+   "name": "copt_link.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9925636
+  },
+  {
+   "name": "copt_num.weight",
+   "shape": [
+    128,
+    8
+   ],
+   "offset": 9991172
+  },
+  {
+   "name": "copt_run_flag.weight",
+   "shape": [
+    128,
+    3
+   ],
+   "offset": 9995268
+  },
+  {
+   "name": "copt_run_proj.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 9996804
+  },
+  {
+   "name": "card_table",
+   "shape": [
+    512,
+    89
+   ],
+   "offset": 10062340
+  },
+  {
+   "name": "card_row",
+   "shape": [
+    448
+   ],
+   "offset": 10244612
+  },
+  {
+   "name": "fact_mask",
+   "shape": [
+    119
+   ],
+   "offset": 10246404
+  },
+  {
+   "name": "act_class",
+   "shape": [
+    162
+   ],
+   "offset": 10246880
+  },
+  {
+   "name": "hab_of_act",
+   "shape": [
+    162
+   ],
+   "offset": 10247528
+  }
+ ]
+}

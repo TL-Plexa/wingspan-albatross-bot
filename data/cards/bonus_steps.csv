@@ -1,0 +1,22 @@
+name,counted,rule,first_count,mid_count,top_count,first_points,mid_points,top_points,per_item,status
+Avian Theriogenologist,birds that hold as many eggs as their egg limit (egg limit above 0),tiered,5,0,7,4,0,7,0,exact
+Breeding Manager,birds with 4 or more eggs,linear,0,0,0,0,0,0,1,exact
+Citizen Scientist,birds with at least 1 tucked card (engine fix 13),tiered,4,0,7,3,0,6,0,exact
+Oologist,birds with at least 1 egg,tiered,7,0,9,3,0,6,0,exact
+Pallet Dissector,cached fish and rodent tokens summed over all birds,tiered,2,0,4,3,0,6,0,exact
+Forest Population Monitor,different nest types (bowl cavity ground platform) among the forest birds plus 1 for every star-nest bird there,tiered3,2,4,5,3,5,8,0,exact
+Grassland Population Monitor,different nest types (bowl cavity ground platform) among the grassland birds plus 1 for every star-nest bird there,tiered3,2,4,5,3,5,8,0,exact
+Wetland Population Monitor,different nest types (bowl cavity ground platform) among the wetland birds plus 1 for every star-nest bird there,tiered3,2,4,5,3,5,8,0,exact
+Behaviorist,columns whose forest and grassland and wetland birds show 3 different power colours (a bird without a power counts as white: engine fix 13),linear,0,0,0,0,0,0,3,exact
+Ecologist,birds in the row with the fewest birds,linear,0,0,0,0,0,0,2,exact
+Ethologist,the most different power colours in one row (a bird without a power counts as white: engine fix 13),linear,0,0,0,0,0,0,2,exact
+Forest Data Analyst,longest run of adjacent forest birds whose wingspans never fall or never rise (a wild wingspan fits anywhere; a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Grassland Data Analyst,longest run of adjacent grassland birds whose wingspans never fall or never rise (a wild wingspan fits anywhere; a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Wetland Data Analyst,longest run of adjacent wetland birds whose wingspans never fall or never rise (a wild wingspan fits anywhere; a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Forest Ranger,longest run of adjacent forest birds whose printed points strictly rise or strictly fall (a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Grassland Ranger,longest run of adjacent grassland birds whose printed points strictly rise or strictly fall (a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Wetland Ranger,longest run of adjacent wetland birds whose printed points strictly rise or strictly fall (a sideways bird is one bird of the run: engine fix 13); the engine reports 0 below 3 and the 355 / 477 count slot shows the run from 1,tiered3,3,4,5,3,5,8,0,exact
+Mechanical Engineer,complete sets of the 4 nest types over the whole board (a star nest fills any one gap),tiered,1,0,2,3,0,8,0,exact
+Site Selection Expert,the engine's count is the points themselves (1 per column with a matching pair of nests and 3 per column with a matching trio),none,0,0,0,0,0,0,0,left out: two kinds of column with different points do not fit one count with steps
+Visionary Leader,bird cards in hand,tiered,5,0,8,4,0,7,0,exact
+Winter Feeder,food tokens in the supply (all types and nectar),tiered,4,0,7,4,0,7,0,exact

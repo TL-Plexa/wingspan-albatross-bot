@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wingspan net play</title>
+<style>
+  :root { --bg:#1d2a24; --mat:#6b4a35; --slot:#5a3d2b; --card:#f1ead8; --ink:#2a2420; --hi:#ffd54a;
+          --forest:#3f7d4e; --grassland:#c9a23f; --wetland:#3f7fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#eee; font:13px/1.25 system-ui,Segoe UI,sans-serif; height:100vh;
+         display:grid; grid-template-columns:250px 1fr 170px; grid-template-rows:auto auto minmax(0,1fr) auto auto; gap:6px; padding:6px; }
+  button { font:inherit; cursor:pointer; border:1px solid #8886; border-radius:5px; background:#33443c; color:#eee; padding:4px 9px; }
+  button:hover { background:#46604f; }
+  .can { outline:3px solid var(--hi); cursor:pointer; }
+  .can:hover { filter:brightness(1.15); }
+
+  #top { grid-column:1/4; display:flex; align-items:center; gap:8px; }
+  #toggle { margin:0 auto; display:flex; gap:6px; }
+  #toggle button { min-width:150px; padding:6px 10px; font-weight:600; }
+  #toggle button.on { background:#e8dfc6; color:var(--ink); }
+  #toggle .mv { color:var(--hi); }
+  #goals { display:flex; gap:5px; }
+  .goal { width:140px; background:#e8dfc6; color:var(--ink); border-radius:5px; padding:3px 5px; font-size:11px; opacity:.6; }
+  .goal.now { opacity:1; outline:2px solid var(--hi); }
+  .goal.done { opacity:.85; background:#bdb6a2; }
+  .goal b { display:block; font-size:10px; }
+  .goal small { font-size:9.5px; }
+
+  #netturn { grid-column:2/4; grid-row:2; display:none; align-items:center; gap:12px; background:#4a2f2a; border-left:5px solid #ffb0a0; border-radius:6px; padding:4px 8px; min-width:0; }
+  #netturn.new { animation:ntflash 1.6s ease-out; }
+  @keyframes ntflash { 0% { background:#c9803a; box-shadow:0 0 0 3px var(--hi); } 100% { background:#4a2f2a; box-shadow:0 0 0 3px transparent; } }
+  #ntl { flex:3 1 0; min-width:0; } #ntl div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #ntl small { color:#d8c4bd; font-size:11.5px; }
+  #ntr { flex:2 1 0; min-width:0; max-height:34px; overflow-y:auto; color:var(--hi); font-weight:700; }
+  #ntr.none { color:#a99; font-weight:400; } #ntr .neg { color:#ff8a70; }
+  #ntx { padding:0 7px; }
+
+  .wheel { display:inline-block; width:1em; height:1em; border-radius:50%; border:1px solid #222a; vertical-align:middle;
+           background:conic-gradient(#2f8f83 0 72deg, #c8324b 72deg 144deg, #2f8fc8 144deg 216deg, #e8962e 216deg 288deg, #8a8f93 288deg 360deg); }
+  .ltr { display:inline-flex; width:1.2em; height:1.2em; border-radius:50%; border:1px solid #222a; vertical-align:middle; align-items:center; justify-content:center;
+         font-size:.85em; font-weight:800; font-style:normal; background:#fffdf4; color:#2a2420; }
+  #icons { position:fixed; left:50%; top:52px; transform:translateX(-50%); display:none; background:#e8dfc6; color:var(--ink); border-radius:10px; padding:10px 16px;
+           z-index:6; box-shadow:0 4px 18px #000a; max-width:940px; }
+  #icons h4 { margin:8px 0 4px; } .icrow { display:flex; flex-wrap:wrap; gap:6px; }
+  #icons .icrow button { background:#f8f3e4; color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:3px; min-width:92px; }
+  #icons .icrow button.on { outline:3px solid #c9803a; } .icrow .big { font-size:30px; line-height:36px; } .icrow small { font-size:12px; }
+
+  #log { grid-column:1; grid-row:2/6; background:#15201b; border-radius:6px; overflow-y:auto; padding:6px; font-size:12px; }
+  #log .e { padding:2px 0; border-bottom:1px solid #fff1; }
+  #log .net { color:#ffb0a0; } #log .you { color:#a9d8ff; } #log .game { color:#aaa; padding-left:10px; }
+  #log .rd { color:var(--hi); font-weight:700; margin-top:5px; }
+  #log details { color:#ccc; margin-left:10px; } #log summary { cursor:pointer; color:#999; }
+  #log .pick { color:var(--hi); }
+
+  #mat { grid-column:2; grid-row:3; background:var(--mat); border-radius:10px; padding:8px; display:grid; grid-template-rows:auto repeat(3,minmax(0,1fr)); gap:6px; min-height:0; overflow:hidden; }
+  #mathead { display:flex; gap:14px; align-items:center; font-weight:600; }
+  .row { display:grid; grid-template-columns:92px repeat(5,1fr); gap:6px; min-height:0; }
+  .rlab { min-height:0; overflow:hidden; border-radius:7px; padding:5px; color:#fff; display:flex; flex-direction:column; gap:3px; justify-content:center; font-size:12px; }
+  .rlab .nm { font-weight:700; font-size:13px; }
+  .nec { border-radius:4px; padding:1px 4px; background:#0004; }
+  .nec.ahead { background:#2e8b3d; } .nec.tied { background:#a8872a; } .nec.behind { background:#a8402a; }
+  .slot { background:var(--slot); border-radius:7px; min-height:0; display:flex; align-items:center; justify-content:center; color:#fff5; position:relative; }
+  .slot.wide { grid-column:span 2; }
+
+  .card { background:var(--card); color:var(--ink); border-radius:6px; padding:4px 6px 0; width:100%; height:100%; display:flex;
+          flex-direction:column; overflow:hidden; position:relative; border:1px solid #0005; }
+  .card .nm { font-weight:700; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .meta { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:11.5px; }
+  .card .vp { font-weight:800; font-size:17px; }
+  .card .pw { margin:3px -6px 0; padding:3px 6px; font-size:10.5px; flex:1; overflow:hidden; }
+  .pw.brown { background:#b98d62; } .pw.pink { background:#eeb1c8; } .pw.white { background:#fff; }
+  .pw.teal { background:#7fd0c8; } .pw.yellow { background:#f1dc6b; } .pw.none { background:#ddd6c4; }
+  .card .on { display:flex; gap:7px; font-size:12px; font-weight:600; flex-wrap:wrap; }
+  .hab { display:inline-block; width:10px; height:10px; border-radius:2px; }
+  .hab.forest { background:var(--forest); } .hab.grassland { background:var(--grassland); } .hab.wetland { background:var(--wetland); }
+  .tag { font-size:9.5px; background:#0002; border-radius:3px; padding:0 3px; }
+
+  #side { grid-column:3; grid-row:3; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+  #side > * { flex-shrink:0; }
+  .box { background:#e8dfc6; color:var(--ink); border-radius:6px; padding:4px 6px; }
+  .box h4 { margin:0 0 2px; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#665; }
+  #dice { display:flex; flex-wrap:wrap; gap:4px; }
+  .die { width:44px; height:32px; border-radius:7px; background:#fffdf4; border:1px solid #0004; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .stat { display:flex; justify-content:space-between; align-items:center; font-size:13px; line-height:16px; padding:0 3px; border-radius:4px; }
+  .stat span:last-child { font-weight:700; }
+  .stat.sum { border-top:1px solid #0005; border-radius:0; margin-top:1px; font-weight:700; }
+
+  #prompt { grid-column:2/4; grid-row:4; background:#2b3a32; border-radius:6px; padding:6px 8px; min-height:44px; }
+  #prompt .q { font-weight:700; color:var(--hi); margin-bottom:4px; }
+  #qb, #qc { display:none; margin-left:8px; padding:1px 7px; border-radius:5px; background:#dfe6ee; color:var(--ink); font-size:12px; cursor:help; }
+  #prompt .pt { color:#ccc; font-size:12px; margin-bottom:4px; }
+  #opts { display:flex; flex-wrap:wrap; gap:5px; max-height:92px; overflow-y:auto; }
+  #err { color:#ff8a70; }
+  #top a { color:#a9d8ff; }
+  #hint { margin-top:5px; font-size:12px; max-height:84px; overflow-y:auto; } #hint:empty { display:none; }
+  #hint .r { display:inline-block; margin:2px 10px 0 0; }
+  .trust { padding:0 6px; border-radius:4px; font-weight:700; color:#fff; } .trust.reliable { background:#2e7d3a; } .trust.weak { background:#8a6a14; } .trust.blind { background:#a8402a; }
+
+  #bottom { grid-column:2/4; grid-row:5; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto 400px; gap:8px; height:176px; }
+  #hand, #bonus { display:flex; gap:5px; min-width:0; padding:3px; overflow-x:auto; overflow-y:hidden; align-items:stretch; scrollbar-width:thin; }
+  #hand .card, #tray .card { width:124px; min-width:124px; }
+  #bonus { max-width:370px; }
+  .bcard { flex:0 0 118px; background:#dfe6ee; color:var(--ink); border-radius:6px; padding:5px; font-size:10.5px; overflow:hidden; border:1px solid #0005; }
+  .bcard b { display:block; font-size:12px; }
+  #traybox { background:var(--mat); border-radius:8px; padding:5px; display:flex; flex-direction:column; gap:3px; }
+  #tray { display:flex; gap:5px; flex:1; min-height:0; }
+  #tray .empty { width:124px; border:1px dashed #fff5; border-radius:6px; }
+  #deck { font-size:11px; display:flex; justify-content:space-between; align-items:center; }
+  #tops { font-size:11px; display:flex; justify-content:space-between; gap:8px; } #tops span { padding:0 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #tops [data-cid], #tops [data-bid] { cursor:help; text-decoration:underline dotted; }
+  .bcard.open { background:#f1e3c0; }
+  #deck span { padding:1px 6px; border-radius:4px; }
+
+  .card.temp { box-shadow:inset 0 0 0 3px #e0392b; }
+  .card.temp::after { content:"TEMPORARY"; position:absolute; right:3px; top:2px; font-size:9px; font-weight:800; color:#e0392b; }
+  #opts button.dec { background:#4a3a3a; margin-left:22px; }
+  button:disabled { opacity:.4; cursor:default; }
+  #detail { position:fixed; left:10px; bottom:10px; width:238px; background:var(--card); color:var(--ink); border-radius:8px; padding:9px;
+            border:2px solid #000a; display:none; pointer-events:none; font-size:13px; z-index:5; box-shadow:0 4px 18px #000a; }
+  #detail h3 { margin:0 0 4px; font-size:16px; } #detail .pw { margin:6px -9px 4px; padding:6px 9px; font-size:13px; }
+  #detail div { margin:2px 0; }
+  #over { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; }
+  #over > div { background:#e8dfc6; color:var(--ink); border-radius:10px; padding:18px 24px; }
+  #over td, #over th { padding:3px 12px; text-align:right; } #over td:first-child { text-align:left; }
+
+  @media (max-width:1400px), (max-height:820px) {
+    body { grid-template-columns:190px 1fr 150px; gap:4px; padding:4px; font-size:12px; height:max(100vh, 560px); }
+    .rlab { font-size:11px; padding:3px; gap:1px; }
+    #toggle button { min-width:110px; padding:4px 8px; }
+    .goal { width:112px; font-size:10.5px; }
+    .row { grid-template-columns:70px repeat(5,1fr); gap:4px; }
+    .die { width:38px; height:28px; font-size:15px; }
+    #bottom { grid-template-columns:minmax(0,1fr) auto 334px; height:150px; }
+    #hand .card, #tray .card { width:102px; min-width:102px; }
+    #tray .empty { width:102px; }
+    .bcard { flex-basis:104px; } #bonus { max-width:328px; }
+    #opts { max-height:132px; }
+    #opts button.dec { order:-1; margin-left:0; margin-right:22px; }
+    #hint { max-height:56px; }
+    #detail { width:182px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div id="top">
+  <button id="bnew">New game</button>
+  <button id="bsame" disabled>Same deal, other seat</button>
+  <button id="bundo" disabled>Go back</button>
+  <button id="bhint" disabled title="Show how the net scores your options. Each use is saved with the game.">Hint</button>
+  <button id="brep">Report a bug</button>
+  <button id="bicons">Icons</button>
+  <a href="/review">Review</a> <a href="/editor">Load a position</a>
+  <label><input type="checkbox" id="reveal"> show the net's hand</label>
+  <span id="info"></span>
+  <div id="toggle"></div>
+  <div id="goals"></div>
+</div>
+<div id="netturn"><div id="ntl"></div><div id="ntr"></div><button id="ntx" title="Hide until the net's next turn">×</button></div>
+<div id="log"></div>
+<div id="mat"></div>
+<div id="side"></div>
+<div id="prompt"><div class="q"><span id="q"></span><span id="qb" data-bid="q"></span><span id="qc"></span></div><div class="pt" id="pt"></div><div id="opts"></div><div id="hint"></div><div id="err"></div></div>
+<div id="bottom">
+  <div id="hand"></div>
+  <div id="bonus"></div>
+  <div id="traybox"><div id="tray"></div><div id="deck"></div><div id="tops"></div></div>
+</div>
+<div id="detail"></div>
+<div id="icons"></div>
+<div id="over"><div id="overin"></div></div>
+
+<script>
+const FOODS = ["invertebrate", "seed", "fish", "fruit", "rodent", "nectar"];
+const ICON = { invertebrate:"🐛", seed:"🌾", fish:"🐟", fruit:"🍒", nectar:"🌸" };
+const ICON_CHOICES = {
+  wild: [["colour wheel", '<span class="wheel" role="img" aria-label="wild" title="wild"></span>'], ["asterisk", "✳️"], ["question mark", "❓"], ["star", "⭐"], ["rainbow", "🌈"],
+         ["joker", "🃏"], ["die", "🎲"], ["white disc", "⚪"], ["button", "🔘"], ["fork and knife", "🍴"], ["plus", "➕"], ["letter W", '<i class="ltr" title="wild">W</i>']],
+  rodent: [["rat", "🐀"], ["mouse face", "🐭"], ["mouse", "🐁"], ["hamster", "🐹"], ["chipmunk", "🐿️"], ["beaver", "🦫"], ["letter R", '<i class="ltr" title="rodent">R</i>']],
+};
+let picked = {};   // food -> name of the chosen icon, kept in localStorage
+try { picked = JSON.parse(localStorage.getItem("wp_icons")) || {}; } catch (e) { /* no storage or bad text: the defaults */ }
+function setIcons() {
+  for (const f in ICON_CHOICES) ICON[f] = (ICON_CHOICES[f].find(c => c[0] === picked[f]) || ICON_CHOICES[f][0])[1];
+  for (const d of ["invertebrate/seed", "fruit/nectar", "seed/nectar"]) ICON[d] = d.split("/").map(f => ICON[f]).join("/");   // two-food dice
+}
+setIcons();
+const HABS = ["forest", "grassland", "wetland"];
+const HABACT = { forest:"Gain food", grassland:"Lay eggs", wetland:"Draw cards" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+let S = null, view = "you", targets = {}, CARDS = {}, BONUS = {};   // BONUS: "h" + id = a card on show, "o" + id = an option, "q" = the question's
+const BEAK = { left:"◀ beak", right:"beak ▶", none:"no beak side", both:"◀ beak ▶ (counts for both sides)" };
+
+async function api(path, body) {
+  $("err").textContent = "";
+  try {
+    const r = await fetch(path, body === undefined ? {} : { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+    return j;
+  } catch (e) { $("err").textContent = "Server: " + e.message; return null; }
+}
+const rv = () => "?reveal=" + ($("reveal").checked ? 1 : 0);
+async function load() { const j = await api("/api/state" + rv()); if (j) { S = j; draw(); } }
+let busy = false;   // one click at a time: a second click while the server works is dropped
+async function act(id) {
+  if (busy) return;
+  busy = true; document.body.style.cursor = "wait";
+  const j = await api("/api/act" + rv(), { id, decision: S.decision });
+  busy = false; document.body.style.cursor = "";
+  if (j) { S = j; draw(); }
+}
+
+function optKey(o) {
+  if (o.where === "hand" && o.card_id != null) return "hand:" + o.card_id;
+  if (o.where === "tray" && o.tray_slot != null) return "tray:" + o.tray_slot;
+  if (o.kind === "deck") return "deck";
+  if (o.die) return "die:" + o.die;
+  if (o.where === "supply" && o.food) return "food:" + o.food;
+  if ((o.where === "board_you" || o.where === "board_net") && o.habitat && o.column != null) return o.where + ":" + o.habitat + ":" + o.column;
+  if (o.kind === "bonus" && (o.bonus_id ?? o.card_id) != null) return "bonus:" + (o.bonus_id ?? o.card_id);   // the server sends bonus_id
+  if (o.kind === "habitat" && o.habitat) return "hab:" + o.habitat;
+  return null;
+}
+function buildTargets() {
+  const n = {}; targets = {};
+  for (const o of S.options || []) { const k = optKey(o); if (k) { n[k] = (n[k] || 0) + 1; targets[k] = o.id; } }
+  for (const k in n) if (n[k] > 1) delete targets[k];
+}
+const tg = k => targets[k] != null ? ` data-act="${targets[k]}"` : "";
+const tc = k => targets[k] != null ? " can" : "";
+
+function costHTML(c) {
+  const parts = [];
+  for (const f of [...FOODS, "wild"]) for (let i = 0; i < (c.cost?.[f] || 0); i++) parts.push(ICON[f]);
+  return parts.length ? parts.join(c.cost_or ? "/" : "") : "free";
+}
+function cardHTML(c, key, on) {
+  const tags = [c.predator && "predator", c.flocking && "flocking", c.bonus_card_bird && "bonus", (c.expansion || "").toUpperCase()].filter(Boolean);
+  CARDS[c.id] = c;
+  return `<div class="card${tc(key)}${c.temp ? " temp" : ""}"${tg(key)} data-cid="${c.id}">
+    <div class="nm">${esc(c.name)}</div>
+    <div class="meta"><span class="vp">${c.points}</span><span>${costHTML(c)}</span></div>
+    <div class="meta"><span>${esc(c.nest)} · ${c.egg_cap}🥚</span><span>${c.wingspan == null ? "*" : c.wingspan + "cm"}</span>${c.beak ? `<span>${c.beak === "left" ? "◀" : c.beak === "right" ? "▶" : c.beak === "both" ? "◀▶" : ""}</span>` : ""}
+      <span>${(c.habitats || []).map(h => `<i class="hab ${h}" title="${h}"></i>`).join(" ")}</span></div>
+    ${on || ""}
+    <div class="pw ${esc(c.color || "none")}">${esc(c.power_text)}</div>
+    <div class="meta">${tags.map(t => `<span class="tag">${t}</span>`).join("")}</div></div>`;
+}
+function birdHTML(b, key) {
+  const cached = Object.entries(b.cached || {}).filter(e => e[1] > 0).map(e => ICON[e[0]] + e[1]).join(" ");
+  const on = `<div class="on"><span>🥚 ${b.eggs}/${b.card.egg_cap}</span>${cached ? `<span${b.spendable ? ` title="${esc(b.spendable)}"` : ""}>cached ${cached}${b.spendable ? " (can pay)" : ""}</span>` : ""}${b.tucked ? `<span>tucked ${b.tucked}</span>` : ""}${b.goal_tile ? `<span>goal tile R${b.goal_tile}</span>` : ""}</div>`;
+  return cardHTML(b.card, key, on);
+}
+function necClass(mine, theirs) {
+  if (!mine) return ["", "not qualified"];
+  return mine > theirs ? ["ahead", "ahead"] : mine === theirs ? ["tied", "tied"] : ["behind", "behind"];
+}
+
+const SCORE = ["birds", "bonus", "revealed", "goals", "eggs", "cached", "tucked", "nectar", "total"];
+const scoreRows = b => SCORE.filter(k => k !== "revealed" || b[k] != null);   // revealed bonus cards: only with fan packs
+function scoreHTML(b) {
+  if (!b) return "";
+  return `<div class="box" id="score"><h4>Score now</h4>${scoreRows(b).map(k =>
+    `<div class="stat${k === "total" ? " sum" : ""}"><span>${k}</span><span>${b[k] ?? "?"}</span></div>`).join("")}</div>`;
+}
+
+function showFirst(el) {
+  const c = el.querySelector(".can") || el.querySelector(".temp");
+  if (!c) return;
+  const b = el.getBoundingClientRect(), r = c.getBoundingClientRect();
+  if (r.left < b.left || r.right > b.right) el.scrollLeft += r.left - b.left - 3;
+}
+
+function drawIcons() {
+  $("icons").innerHTML = Object.keys(ICON_CHOICES).map(f => `<h4>${f === "wild" ? "Wild food" : f[0].toUpperCase() + f.slice(1)}</h4><div class="icrow">${ICON_CHOICES[f].map(([name, h], i) =>
+    `<button data-icon="${f}:${i}" title="${name}" class="${ICON[f] === h ? "on" : ""}"><span class="big">${h}</span><small>cost ${f === "rodent" ? h : ICON.rodent}${f === "wild" ? h : ICON.wild}</small></button>`).join("")}</div>`).join("")
+    + `<p><button id="iclose">Close</button></p>`;
+}
+function pickIcon(f, i) {
+  picked[f] = ICON_CHOICES[f][i][0]; setIcons();
+  try { localStorage.setItem("wp_icons", JSON.stringify(picked)); } catch (e) { /* holds until the page is reloaded */ }
+  drawIcons(); if (S) draw();
+}
+
+let ntKey = null, ntHidden = false;
+function drawNetTurn() {
+  const t = S.last_net_turn, B = $("netturn"), key = t ? `${S.game.id} ${t.round} ${t.turn}` : null, fresh = key !== ntKey;
+  if (fresh) { ntKey = key; ntHidden = false; }
+  B.style.display = t && !ntHidden ? "flex" : "none";
+  if (!t) return;
+  const what = [t.summary, t.powers?.length && "powers: " + t.powers.join(", ")].filter(Boolean).join(" · ");
+  const head = `Net's last turn (R${t.round} T${t.turn}${t.round_ended ? ", round over" : ""}): `, own = `Net: ${t.net_gained || "no change"}`;
+  $("ntl").innerHTML = `<div title="${esc(head + t.action + (what ? " - " + what : ""))}">${esc(head)}<b>${esc(t.action)}</b>${what ? " - " + esc(what) : ""}</div><div title="${esc(own)}"><small>${esc(own)}</small></div>`;
+  const g = t.you_gained || [];
+  $("ntr").className = g.length ? "" : "none";
+  $("ntr").innerHTML = g.length ? "You got: " + g.map(x => `<span${x[0] === "-" ? ' class="neg"' : ""}>${esc(x)}</span>`).join(", ") : "You got nothing";
+  if (fresh) { B.classList.remove("new"); void B.offsetWidth; B.classList.add("new"); }   // offsetWidth: restarts the animation
+}
+
+function draw() {
+  if (!S.game) { $("q").textContent = "No game yet. Click New game."; return; }
+  drawNetTurn();
+  buildTargets(); CARDS = {}; BONUS = {};
+  for (const b of S.players.you.bonus || []) BONUS["o" + b.id] = b;   // an older server sends options without the card text
+  for (const o of S.options || []) if (o.bonus_name) BONUS["o" + o.bonus_id] = { name:o.bonus_name, text:o.bonus_text, points_now:o.points_now };
+  $("bhint").disabled = !(S.options || []).length;
+  $("bsame").disabled = !S.game.seat || !S.game.seed;   // seed 0: a position loaded by hand has no deal
+  $("bsame").title = S.game.seed ? "New game with the same deal (seed " + S.game.seed + "), you in the other seat" : "This game has no deal to repeat";
+  if (hintFor !== S.game.id + " " + S.decision) $("hint").innerHTML = "";
+  $("bundo").disabled = !S.can_undo; $("bundo").title = S.undo_blocked || "Go back to your last choice";
+  const P = S.players, me = P[view], other = P[view === "you" ? "net" : "you"], where = "board_" + view;
+  $("info").textContent = `Round ${S.round}, turn ${S.turn} of ${S.turns_in_round} · seed ${S.game.seed} · ${S.game.net}`;
+
+  $("toggle").innerHTML = ["you", "net"].map(w =>
+    `<button class="${view === w ? "on" : ""}" data-view="${w}">${w === "you" ? "You" : "Net"}: ${P[w].score}${P[w].score_excludes_bonus ? " + bonus" : ""}
+     ${S.first_player === w ? " · 1st" : ""}${S.to_move === w && !S.game.over ? ' <span class="mv">● to move</span>' : ""}</button>`).join("");
+
+  $("goals").innerHTML = S.goals.map(g =>
+    `<div class="goal ${g.scored ? "done" : g.round === S.round ? "now" : ""}"><b>R${g.round} ${esc(g.code || "")}</b>${esc(g.name)}<br>
+     you ${g.you} · net ${g.net}${g.at_scoring ? " <small>(at scoring)</small>" : ""}${g.scored ? `<br>pts ${g.points_you} · ${g.points_net}` : ""}</div>`).join("");
+
+  let m = `<div id="mathead"><span>${view === "you" ? "Your board" : "The net's board"}</span>
+           <span>Play a bird: ${me.cubes.play_bird} cube(s)</span></div>`;
+  for (const h of HABS) {
+    const [nc, nt] = necClass(me.nectar_spent[h], other.nectar_spent[h]);
+    m += `<div class="row"><div class="rlab${tc("hab:" + h)}"${tg("hab:" + h)} style="background:var(--${h})">
+          <span class="nm">${h[0].toUpperCase() + h.slice(1)}</span><span>${HABACT[h]}</span>
+          <span>cubes: ${me.cubes[h]}</span>
+          <span class="nec ${nc}">🌸 ${me.nectar_spent[h]} vs ${other.nectar_spent[h]} · ${nt}</span></div>`;
+    const birds = me.board[h] || [];
+    for (let col = 1; col <= 5; col++) {
+      const b = birds.find(x => x.column === col), k = where + ":" + h + ":" + col;
+      if (b) { m += `<div class="slot${b.sideways ? " wide" : ""}">${birdHTML(b, k)}</div>`; if (b.sideways) col++; }
+      else m += `<div class="slot${tc(k)}"${tg(k)}>${col}</div>`;
+    }
+    m += `</div>`;
+  }
+  $("mat").innerHTML = m;
+
+  const you = P.you;   // the side panel always shows your own supply: it is what you decide with
+  $("side").innerHTML =
+    `<div class="box"><h4>Birdfeeder · ${S.feeder.out} outside</h4><div id="dice">${S.feeder.in.map(d =>
+        `<div class="die${tc("die:" + d)}"${tg("die:" + d)} title="${d}">${ICON[d] || esc(d)}</div>`).join("")}</div></div>
+     <div class="box"><h4>${view === "you" ? "You" : "Net"}</h4>
+       <div class="stat"><span>🧊 cubes left</span><span>${me.cubes_left}</span></div>
+       <div class="stat"><span>🥚 eggs</span><span>${me.eggs}/${me.egg_capacity}</span></div>
+       ${FOODS.map(f => `<div class="stat${view === "you" ? tc("food:" + f) : ""}"${view === "you" ? tg("food:" + f) : ""}><span>${ICON[f]} ${f}</span><span>${me.food[f] || 0}</span></div>`).join("")}
+       <div class="stat"><span>🃏 hand</span><span>${me.hand_size}</span></div>
+       <div class="stat"><span>bonus cards</span><span>${me.bonus_count}</span></div></div>` + scoreHTML(me.breakdown);
+
+  $("hand").innerHTML = (me.hand || []).map(c => cardHTML(c, view === "you" ? "hand:" + c.id : null)).join("")
+    || `<div style="align-self:center;color:#aaa">${view === "net" && me.hand_size ? me.hand_size + " hidden card(s)" : "no cards in hand"}</div>`;
+  for (const b of me.bonus || []) BONUS["h" + b.id] = b;
+  $("bonus").innerHTML = (me.bonus || []).map(b =>
+    `<div data-bid="h${b.id}" class="bcard${view === "you" ? tc("bonus:" + b.id) : ""}"${view === "you" ? tg("bonus:" + b.id) : ""}><b>${esc(b.name)}</b>${esc(b.text)}<br><b>now: ${b.points_now ?? "?"} pts</b></div>`).join("")
+    + (S.revealed_bonus || []).map(b => {   // open cards that score for both players
+      BONUS["r" + b.id] = { name:b.name, text:"Open, scores for both players. " + b.text, points_now:`you ${b.you}, net ${b.net}` };
+      return `<div data-bid="r${b.id}" class="bcard open"><b>${esc(b.name)}</b>open, scores for both<br><b>now: you ${b.you} · net ${b.net}</b><br>${esc(b.text)}</div>`; }).join("");
+  $("tray").innerHTML = S.tray.map((c, i) => c ? cardHTML(c, "tray:" + (i + 1)) : `<div class="empty"></div>`).join("");
+  $("deck").innerHTML = `<span class="${tc("deck").trim()}"${tg("deck")}>Deck: ${S.deck_count}</span><span>Discard: ${S.discard_count ?? "?"}</span>`;
+  const dt = S.discard_top, bt = S.bonus_discard_top;
+  if (dt) CARDS[dt.id] = dt;
+  if (bt) BONUS["d" + bt.id] = { name:bt.name, text:bt.text, nopts:true };
+  $("tops").innerHTML = `<span${dt ? ` data-cid="${dt.id}"` : ""}>top: ${dt ? esc(dt.name) : "none"}</span><span${bt ? ` data-bid="d${bt.id}"` : ""}>bonus discard, top: ${bt ? esc(bt.name) : "none"}</span>`;
+
+  const q = S.question;
+  $("q").textContent = S.game.over ? "Game over" : q ? q.text : (S.to_move === "net" ? "The net is thinking..." : "");
+  const qb = q && q.bonus_name && !S.game.over;   // the Kea's drawn bonus card, while it asks for food
+  if (qb) BONUS.q = { name:q.bonus_name, text:q.bonus_text, points_now:q.points_now };
+  $("qb").style.display = qb ? "inline-block" : "none"; $("qb").textContent = qb ? `${q.bonus_name}: now ${q.points_now} pts` : "";
+  const qc = q && q.shown_card && !S.game.over;   // the card the question is about: offered by the other player, just drawn, or the one whose power can run
+  if (qc) { CARDS[q.shown_card.id] = q.shown_card; $("qc").dataset.cid = q.shown_card.id; }
+  $("qc").style.display = qc ? "inline-block" : "none"; $("qc").textContent = qc ? q.shown_card.name : "";
+  $("pt").textContent = q && q.power_text ? (q.bird ? q.bird.name + ": " : "") + q.power_text : "";
+  const DEC = /^(tuck no|play no|give no|discard no|use no|lay no|cache no|gain no|take no|copy no|draw no|do not|no |keep the tray|keep the dice|keep no|keep only one|lay 0 |refuse|activate no|keep neither|move no|neither|stop)/i;
+  const os = S.options || [];   // decline-type options last, apart and darker: a slip onto them (or off them) is less likely
+  $("opts").innerHTML = [...os.filter(o => !DEC.test(o.text)), ...os.filter(o => DEC.test(o.text))].map(o =>
+    `<button data-act="${o.id}"${o.bonus_id != null ? ` data-bid="o${o.bonus_id}"` : ""}${DEC.test(o.text) ? ' class="dec"' : ""}>${esc(o.text)}</button>`).join("");
+
+  showFirst($("hand")); showFirst($("bonus"));
+
+  let lastRound = 0, lg = "";
+  for (const e of S.log || []) {
+    if (e.round && e.round !== lastRound) { lg += `<div class="rd">Round ${e.round}</div>`; lastRound = e.round; }
+    lg += `<div class="e ${e.who}">${esc(e.text)}${e.scores ? `<details><summary>net scores</summary>${e.scores.map(s =>
+      `<div class="${s.pick ? "pick" : ""}">${Number(s.logit).toFixed(2)} ${esc(s.text)}</div>`).join("")}</details>` : ""}</div>`;
+  }
+  const L = $("log"), atEnd = L.scrollTop + L.clientHeight >= L.scrollHeight - 30;
+  L.innerHTML = lg; if (atEnd) L.scrollTop = L.scrollHeight;
+
+  if (rsGame !== S.game.id) { rsGame = S.game.id; rsShown = new Set(S.goals.filter(g => g.scored).map(g => g.round)); rsPending = null; }
+  for (const g of S.goals) {
+    if (g.scored && !rsShown.has(g.round)) { rsShown.add(g.round); rsPending = g.round; }
+    if (!g.scored && rsShown.has(g.round)) { rsShown.delete(g.round); if (rsPending === g.round) rsPending = null; }   // "go back" over a round end
+  }
+  const rg = rsPending != null ? S.goals.find(g => g.round === rsPending) : null;
+  if (rg) {
+    const py = rg.points_you ?? 0, pn = rg.points_net ?? 0;
+    const who = py > pn ? "You won the round goal" : pn > py ? "The net won the round goal" : (py === 0 ? "Nobody scored the round goal" : "The round goal is a tie");
+    const sum = w => S.goals.filter(g => g.scored).reduce((t, g) => t + ((w === "you" ? g.points_you : g.points_net) ?? 0), 0);
+    const nx = S.goals.find(g => g.round === rg.round + 1), P = S.players;
+    const lt = S.prev_net_turn && S.prev_net_turn.round === rg.round ? S.prev_net_turn
+             : (S.last_net_turn && S.last_net_turn.round_ended && S.last_net_turn.round === rg.round ? S.last_net_turn : null);
+    const ltHTML = lt ? `<p>The net's last turn of the round (T${lt.turn}): <b>${esc(lt.action)}</b>${lt.summary ? ": " + esc(lt.summary) : ""}<br>
+        ${(lt.you_gained || []).length ? "You got: <b>" + lt.you_gained.map(esc).join(", ") + "</b>" : "You got nothing"}${lt.net_gained ? " · the net got: " + esc(lt.net_gained) : ""}</p>` : "";
+    $("overin").innerHTML = `<h2>End of round ${rg.round}: ${who}</h2>
+      <p><b>${esc(rg.code || "")} ${esc(rg.name)}</b></p>
+      <table><tr><th></th><th>You</th><th>Net</th></tr>
+        <tr><td>count ${rg.at_scoring ? "at scoring" : "now"}</td><td>${rg.you}</td><td>${rg.net}</td></tr>
+        <tr><td>goal points this round</td><td><b>${py}</b></td><td><b>${pn}</b></td></tr>
+        <tr><td>goal points so far</td><td>${sum("you")}</td><td>${sum("net")}</td></tr>
+        <tr><td>score now</td><td>${P.you.score}</td><td>${P.net.score}${P.net.score_excludes_bonus ? " + bonus" : ""}</td></tr></table>
+      ${S.game.over || !nx ? "<p>That was the last round. The final scores come next.</p>"
+        : `<p>Round ${nx.round}: <b>${esc(nx.code || "")} ${esc(nx.name)}</b> · ${S.turns_in_round} turns each · ${S.first_player === "you" ? "you move" : "the net moves"} first</p>`}
+      ${ltHTML}<button id="bround">Continue</button>`;
+    $("over").style.display = "flex";
+  } else if (S.game.over && S.final) {
+    const rows = scoreRows(S.final.you);
+    $("overin").innerHTML = `<h2>${S.game.winner === "you" ? "You win" : S.game.winner === "net" ? "The net wins" : "Tie"}</h2>
+      <table><tr><th></th><th>You</th><th>Net</th></tr>${rows.map(r =>
+        `<tr><td>${r}</td><td>${S.final.you[r] ?? ""}</td><td>${S.final.net[r] ?? ""}</td></tr>`).join("")}</table>
+      <p>Saved as ${esc(S.game.id)}</p><button id="bclose">Look at the boards</button> <button id="bnew2">New game</button>`;
+    $("over").style.display = overShown === S.game.id ? "none" : "flex";
+  } else $("over").style.display = "none";
+}
+let overShown = null;
+let rsGame = null, rsShown = new Set(), rsPending = null;
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"), v = e.target.closest("[data-view]"), ic = e.target.closest("[data-icon]");
+  if (a) act(Number(a.dataset.act));
+  else if (v) { view = v.dataset.view; draw(); }
+  else if (e.target.id === "bclose") { overShown = S.game.id; draw(); }
+  else if (e.target.id === "bround") { rsPending = null; draw(); }
+  else if (e.target.id === "bnew" || e.target.id === "bnew2") newGame();
+  else if (e.target.id === "brep") report();
+  else if (e.target.id === "bundo") undo();
+  else if (e.target.id === "bhint") hint();
+  else if (e.target.id === "bsame") sameDeal();
+  else if (ic) { const [f, i] = ic.dataset.icon.split(":"); pickIcon(f, Number(i)); }
+  else if (e.target.id === "bicons") { const P = $("icons"), open = P.style.display === "block"; if (!open) drawIcons(); P.style.display = open ? "none" : "block"; }
+  else if (e.target.id === "iclose") $("icons").style.display = "none";
+  else if (e.target.id === "ntx") { ntHidden = true; drawNetTurn(); }
+});
+for (const id of ["hand", "bonus"]) $(id).addEventListener("wheel", e => {
+  const el = e.currentTarget;
+  if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  el.scrollLeft += e.deltaY * (e.deltaMode ? 40 : 1); e.preventDefault();
+}, { passive:false });
+document.addEventListener("mouseover", e => {
+  const be = e.target.closest("[data-bid]"), b = be && BONUS[be.dataset.bid];
+  const el = e.target.closest("[data-cid]"), c = el && CARDS[el.dataset.cid], D = $("detail");
+  if (b) {
+    D.innerHTML = `<h3>${esc(b.name)}</h3><div>bonus card</div><div>${esc(b.text)}</div>${b.nopts ? "" : `<div><b>now: ${b.points_now ?? "?"} pts</b></div>`}`;
+    D.style.display = "block"; return;
+  }
+  if (!c) { D.style.display = "none"; return; }
+  const tags = [c.predator && "predator", c.flocking && "flocking", c.bonus_card_bird && "bonus-card bird", c.temp && "TEMPORARY (not yet kept)"].filter(Boolean);
+  D.innerHTML = `<h3>${esc(c.name)}</h3><div><b>${c.points}</b> points · cost ${costHTML(c)}</div>
+    <div>nest: ${esc(c.nest)} · egg limit ${c.egg_cap} · ${c.wingspan == null ? "*" : c.wingspan + " cm"}</div>
+    <div>habitats: ${(c.habitats || []).join(", ")}${c.beak ? " · " + (BEAK[c.beak] || "") : ""}</div>
+    <div class="pw ${esc(c.color || "none")}">${esc(c.power_text) || "no power"}</div>
+    <div>${tags.join(" · ")} ${esc((c.expansion || "").toUpperCase())}</div>`;
+  D.style.display = "block";
+});
+async function undo() {
+  if (busy) return;
+  const j = await api("/api/undo" + rv(), {});
+  if (j) { S = j; draw(); }
+}
+$("reveal").addEventListener("change", load);
+
+async function newGame() {
+  if (S && S.game && !S.game.over && !confirm("Leave this game and start a new one? The game so far stays saved.")) return;
+  const seed = prompt("Seed (a number), or leave empty for a random deal:", "");
+  if (seed === null) return;
+  const first = prompt("Who goes first? Type: you, net or random", "random");
+  if (first === null) return;
+  const j = await api("/api/new" + rv(), { seed: seed.trim() === "" ? null : Number(seed), first: first.trim() || "random" });
+  if (j) { S = j; view = "you"; overShown = null; draw(); }
+}
+async function sameDeal() {
+  if (busy || !confirm("Start a new game with the same deal, in the other seat?" + (S.game.over ? "" : " The game so far stays saved."))) return;
+  busy = true; document.body.style.cursor = "wait";
+  const j = await api("/api/new" + rv(), { seed: S.game.seed, first: S.game.seat === 1 ? "net" : "you" });
+  busy = false; document.body.style.cursor = "";
+  if (j) { S = j; view = "you"; overShown = null; draw(); }
+}
+let hintFor = null;   // "game decision" the hint on the screen belongs to
+async function hint() {
+  if (busy) return;
+  busy = true;
+  const at = S.game.id + " " + S.decision, j = await api("/api/hint", {});
+  busy = false;
+  if (!j) return;
+  hintFor = at;
+  $("hint").innerHTML = `<span class="trust ${esc(j.trust.tag)}">${esc(j.trust.tag)}</span> The net's opinion (${esc(j.net)}), not a proven move. ${esc(j.trust.why)}<br>`
+    + j.options.map(o => `<span class="r">${o.rank == null ? "-" : o.rank + "."} ${esc(o.text)}${o.logit == null ? "" : " <b>" + Number(o.logit).toFixed(2) + "</b>"}</span>`).join("");
+}
+async function report() {
+  const note = prompt("What is wrong here? (The position and the last moves are saved with your note.)");
+  if (note) { const j = await api("/api/report", { note }); if (j) alert("Saved."); }
+}
+load();
+</script>
+</body>
+</html>

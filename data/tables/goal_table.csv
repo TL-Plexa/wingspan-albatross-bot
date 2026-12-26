@@ -1,0 +1,35 @@
+tile,side,name,evaluate
+1,A,Rodent/Fish in Cost,goal_rodent_fish_cost
+1,B,No Goal,goal_no_goal
+2,A,Birds ≤3 Points,goal_birds_3_or_less
+2,B,Cubes on Play a Bird,goal_cubes_play_bird
+3,A,Platform Birds + Egg,goal_platform_with_egg
+3,B,Eggs in Platform,goal_eggs_in_platform
+4,A,Ground Birds + Egg,goal_ground_with_egg
+4,B,Eggs in Ground,goal_eggs_in_ground
+5,A,White/No Power,goal_white_no_power
+5,B,Brown Powers,goal_brown_powers
+6,A,Total Birds,goal_total_birds
+6,B,Sets of Eggs,goal_sets_of_eggs
+7,A,Bowl Birds + Egg,goal_bowl_with_egg
+7,B,Eggs in Bowl,goal_eggs_in_bowl
+8,A,Cavity Birds + Egg,goal_cavity_with_egg
+8,B,Eggs in Cavity,goal_eggs_in_cavity
+9,A,Birds in Forest,goal_birds_in_forest
+9,B,Eggs in Forest,goal_eggs_in_forest
+10,A,Total Food Cost,goal_total_food_cost
+10,B,Birds with Tucked,goal_birds_with_tucked
+11,A,Birds >4 Points,goal_birds_over_4
+11,B,Birds No Eggs,goal_birds_no_eggs
+12,A,Birds in Wetland,goal_birds_in_wetland
+12,B,Eggs in Wetland,goal_eggs_in_wetland
+13,A,Food in Supply,goal_food_in_supply
+13,B,Cards in Hand,goal_cards_in_hand
+14,A,Birds in Grassland,goal_birds_in_grassland
+14,B,Eggs in Grassland,goal_eggs_in_grassland
+15,A,Filled Columns,goal_filled_columns
+15,B,Birds in Row,goal_birds_in_row
+16,A,Fruit/Seed in Cost,goal_fruit_seed_cost
+16,B,Invertebrate in Cost,goal_invertebrate_cost
+17,A,Beak Left,goal_beak_left
+17,B,Beak Right,goal_beak_right

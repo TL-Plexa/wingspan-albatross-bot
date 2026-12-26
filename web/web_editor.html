@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Load a position</title>
+<style>
+  :root { --bg:#1d2a24; --mat:#6b4a35; --slot:#5a3d2b; --card:#f1ead8; --ink:#2a2420; --hi:#ffd54a; --panel:#2b3a32;
+          --forest:#3f7d4e; --grassland:#c9a23f; --wetland:#3f7fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#eee; font:13px/1.3 system-ui,Segoe UI,sans-serif; padding:8px; }
+  a { color:#a9d8ff; } h1 { font-size:17px; margin:0; } h2 { font-size:15px; margin:0 0 6px; } h3 { font-size:12px; margin:8px 0 3px; color:var(--hi); }
+  button { font:inherit; cursor:pointer; border:1px solid #8886; border-radius:5px; background:#33443c; color:#eee; padding:4px 9px; }
+  button:hover { background:#46604f; } button:disabled { opacity:.4; cursor:default; }
+  button.main { background:#e8dfc6; color:var(--ink); font-weight:700; }
+  input, select, textarea { font:inherit; background:#15201b; color:#eee; border:1px solid #8886; border-radius:4px; padding:3px 5px; }
+  input[type=number] { width:52px; } textarea { width:100%; }
+  .bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .panel { background:var(--panel); border-radius:6px; padding:8px 10px; margin-top:8px; }
+  .f { display:inline-flex; align-items:center; gap:4px; margin:2px 9px 2px 0; }
+  .dim { color:#bbb; }
+  #act { position:sticky; top:0; z-index:5; border:1px solid #fff3; }
+  #msg ul { margin:4px 0; padding-left:20px; max-height:210px; overflow-y:auto; } #msg .bad { color:#ffb0a0; } #msg .ok { color:#9fe0a8; }
+  #sides { display:grid; grid-template-columns:repeat(auto-fit,minmax(640px,1fr)); gap:8px; } #sides .panel { min-width:0; }
+  .row { display:grid; grid-template-columns:74px repeat(5,minmax(0,1fr)); gap:5px; margin-bottom:5px; }
+  .lab { border-radius:6px; color:#fff; font-weight:700; padding:5px; font-size:12px; display:flex; align-items:center; }
+  .cell { background:var(--slot); border-radius:6px; padding:4px; min-width:0; }
+  .cell .b { width:100%; } .cell.full { background:var(--mat); } .cell .n { display:none; margin-top:3px; font-size:11.5px; } .cell.full .n { display:block; }
+  .cell input[type=number] { width:40px; padding:1px 3px; } .cell .k { display:flex; justify-content:space-between; align-items:center; margin-top:2px; }
+  .cell details { margin-top:2px; } .cell summary { cursor:pointer; }
+  .side.off { display:none; }
+  .list > div { display:flex; gap:4px; align-items:center; margin-bottom:3px; } .list input[list] { width:230px; }
+  .cols { display:flex; gap:22px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Load a position</h1><a href="/">Back to the game</a><a href="/review">Review</a>
+  <span class="dim">The position is always the start of a turn.</span></div>
+
+<div class="panel" id="act">
+  <div class="bar">
+    <button id="bcheck" class="main">Check</button><button id="bload" class="main">Load and play</button>
+    <button id="bcopy">Copy form as JSON</button><button id="bpaste">Paste JSON</button><button id="bclear">Empty form</button>
+    <span class="dim">|</span>
+    <label class="f">Fill from saved game <input id="gid" list="games" size="34" placeholder="web_..."></label>
+    <label class="f">decision <input id="gn" type="number" min="0" value="0"></label><button id="bfill">Fill</button>
+  </div>
+  <div id="pbox" hidden><textarea id="ptext" rows="8" aria-label="Form as JSON" placeholder="Paste a form here (also a form of the old play tool)"></textarea>
+    <button id="bapply">Use this JSON</button> <button id="bcancel">Close</button></div>
+  <div id="msg" role="status"></div>
+</div>
+
+<div class="panel" id="gen"></div>
+<div id="sides"><div class="panel side" id="S_you"></div><div class="panel side" id="S_net"></div></div>
+<div class="panel" id="more"></div>
+<datalist id="birds"></datalist><datalist id="bonus"></datalist><datalist id="games"></datalist>
+
+<script>
+const FOODS = ["invertebrate", "seed", "fish", "fruit", "rodent", "nectar"], HABS = ["forest", "grassland", "wetland"];
+const PLACES = [["forest", "gain food"], ["grassland", "lay eggs"], ["wetland", "draw cards"], ["play_bird", "play a bird"]];
+const DICE = ["fish", "rodent", "invertebrate", "invertebrate/seed", "fruit/nectar", "seed/nectar"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const nm = s => String(s ?? "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+let CARDS = { birds:[], bonus:[], goals:[] }, BIRD = {}, carry = {};   // carry: fields of a pasted form that have no box here
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+const say = (html) => { $("msg").innerHTML = html; };
+const fail = e => say(`<p class="bad">${esc(e.message)}</p>`);
+
+const num = (k, v, label, max = 99) => `<label class="f">${label} <input type="number" min="0" max="${max}" data-k="${k}" value="${v ?? ""}"></label>`;
+const sel = (k, v, opts, label) => `<label class="f">${label} <select data-k="${k}">${opts.map(([a, t]) => `<option value="${esc(a)}"${String(a) === String(v ?? "") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+const birdName = x => { const c = CARDS.birds.find(b => b.id === Number(x)); return x != null && x !== "" && c ? c.name : x ?? ""; };          // an id becomes its name
+const bonusName = x => { const c = CARDS.bonus.find(b => b.id === Number(x)); return x != null && x !== "" && c ? c.name : x ?? ""; };
+const item = (kind, v, known) => `<div><input list="${kind}" value="${esc(v)}" aria-label="${kind === "birds" ? "hand card" : "bonus card"}">${kind === "birds" ?
+  `<label title="The other player has seen this card (taken from the tray)"><input type="checkbox"${known ? " checked" : ""}> known</label>` : ""}<button data-del title="Remove this row" aria-label="Remove this row">×</button></div>`;
+const goalCode = g => { const m = /^\s*(\d{1,2})\s*([ab])\b/i.exec(g ?? ""); if (m) return m[1] + m[2].toUpperCase(); return CARDS.goals.find(x => nm(x.name) === nm(g))?.code ?? g ?? ""; };
+
+function drawGen(F) {
+  const seat = [["you", "you"], ["net", "the net"]], fin = F.feeder?.in || [], o = F.other || {}, mode = o.mode || "entered";
+  const goals = [["", "(choose)"], ...CARDS.goals.map(g => [g.code, g.code + " " + g.name])];
+  const gopt = g => goals.some(x => x[0] === g) ? goals : [...goals, [g, g + " (unknown)"]];
+  $("gen").innerHTML = `<div>${sel("mode", mode, [["entered", "both sides by hand"], ["empty", "your side only; the net: empty board, random start hand"], ["copy", "your side only; the net: from a saved game"], ["random", "your side only; the net: random board"]], "Enter")}
+      <span id="copybox"${mode === "copy" ? "" : " hidden"}><label class="f">game <input data-k="cid" list="games" size="34" value="${esc(o.id)}"></label>${num("cn", o.decision, "decision", 9999)}${sel("cseat", o.seat || "net", [["net", "the net's side"], ["you", "your side"]], "side")}</span></div>
+    <div>${sel("round", F.round ?? 1, [1, 2, 3, 4].map(r => [r, r]), "Round")}${num("turn", F.turn, "Turn", 12)}${sel("first_player", F.first_player || "you", seat, "First player of the round")}${sel("to_move", F.to_move || "you", seat, "To move")}
+      ${num("seed", F.seed ?? 1, "Seed for the unknown cards", 999999999)}</div>
+    <div>${[0, 1, 2, 3].map(i => { const g = goalCode(F.goals?.[i]); return sel("goal" + i, g, gopt(g), "Goal " + (i + 1)); }).join("")}</div>
+    <div>Birdfeeder: ${[0, 1, 2, 3, 4].map(i => { const d = fin[i] ?? "", all = [["", "outside"], ...DICE.map(x => [x, x])]; return sel("die" + i, d, DICE.includes(d) || !d ? all : [...all, [d, d]], "die " + (i + 1)); }).join("")}</div>
+    <div>Tray: ${[0, 1, 2].map(i => `<label class="f">${i + 1} <input data-k="tray${i}" list="birds" size="24" value="${esc(birdName(F.tray?.[i]))}"></label>`).join("")} <span class="dim">an empty place gets a random card</span></div>`;
+}
+function drawMore(F) {
+  $("more").innerHTML = `<details${(F.known_discards || []).length ? " open" : ""}><summary>Discard pile and deck (optional)</summary>
+    <div class="cols"><label>Known discarded birds, one per line<textarea data-k="known_discards" rows="5" cols="34">${esc((F.known_discards || []).map(birdName).join("\n"))}</textarea></label>
+    <label>Discarded bonus cards, one per line<textarea data-k="known_bonus_discards" rows="5" cols="34">${esc((F.known_bonus_discards || []).map(bonusName).join("\n"))}</textarea></label>
+    <div>${num("discard_count", F.discard_count, "Cards in the discard pile", 446)}<br>${num("deck_count", F.deck_count, "Cards in the deck", 446)}<p class="dim">Empty = counted from the rest.</p></div></div></details>
+    <label>Note <input data-k="note" size="80" value="${esc(F.note)}"></label>`;
+}
+function cellHTML(b, order) {
+  const kept = b ? { name:birdName(b.bird), order, history:b.history, pink_used:b.pink_used, double_goal:b.double_goal } : {};
+  const cached = b?.cached || {}, tot = Object.values(cached).reduce((s, x) => s + (Number(x) || 0), 0);
+  return `<div class="cell" data-kept="${esc(JSON.stringify(kept))}"><input class="b" list="birds" aria-label="bird" value="${esc(birdName(b?.bird))}"><div class="n">
+    <label class="k">eggs <span><input type="number" min="0" max="20" data-c="eggs" value="${b?.eggs ?? 0}"> of <i class="lim">?</i></span></label>
+    <label class="k">tucked <input type="number" min="0" max="99" data-c="tucked" value="${b?.tucked ?? 0}"></label>
+    <details${tot ? " open" : ""}><summary>cached food</summary>${FOODS.map(f => `<label class="k">${f} <input type="number" min="0" max="99" data-f="${f}" value="${Number(cached[f]) || ""}"></label>`).join("")}</details>
+    <label class="sw"><input type="checkbox" data-c="sideways"${b?.sideways ? " checked" : ""}> sideways</label></div></div>`;
+}
+function drawSide(w, S) {
+  S = S || {};
+  const own = w === "you" ? "Your side" : "The net's side", birds = S.board || [], c = S.cubes || {}, lost = [], place = {};
+  birds.forEach((b, i) => {
+    const h = HABS.find(x => x[0] === String(b.habitat ?? "").trim().toLowerCase()[0]), k = h + b.column;
+    if (b.sideways == null && BIRD[nm(birdName(b.bird))]?.sideways) b = { ...b, sideways:b.column < 5 && !birds.some(x => x !== birds[i] && x.habitat === b.habitat && Number(x.column) === Number(b.column) + 1) };
+    if (h && b.column >= 1 && b.column <= 5 && !place[k]) place[k] = cellHTML(b, i); else if (b.bird) lost.push(birdName(b.bird));
+  });
+  $("S_" + w).dataset.carry = S.predator_carry === true ? 1 : "";   // no box: kept as it came
+  $("S_" + w).innerHTML = `<h2>${own}</h2>${HABS.map(h => `<div class="row" data-h="${h}"><div class="lab" style="background:var(--${h})">${h}</div>${[1, 2, 3, 4, 5].map(i => place[h + i] || cellHTML(null)).join("")}</div>`).join("")}
+    <h3>Food</h3>${FOODS.map(f => num("food_" + f, S.food?.[f] ?? 0, f)).join("")}
+    <h3>Cubes placed this round <span class="dim">(all empty = counted from the turn)</span></h3>${PLACES.map(([k, t]) => num("cube_" + k, c[k], t, 12)).join("")}
+    <h3>Nectar spent</h3>${HABS.map(h => num("nec_" + h, S.nectar_spent?.[h] ?? 0, h)).join("")}
+    <h3>Goal points of finished rounds; score</h3>${[0, 1, 2].map(i => num("gp" + i, S.goal_points?.[i], "round " + (i + 1), 7)).join("")}${num("score", S.score, "score shown (optional, only compared)", 300)}
+    <div class="cols"><div><h3>Hand</h3><div class="list" data-l="hand">${(S.hand || []).map(x => item("birds", birdName(x), (S.hand_known || []).some(y => nm(birdName(y)) === nm(birdName(x))))).join("")}</div>
+      <button data-add="birds">Add a card</button> ${num("hand_size", S.hand_size ?? (S.hand && !S.hand.length ? 0 : null), "hand size", 40)}<p class="dim">Hand size above the named cards: the rest is random.<br>No card named: give the size (0 = empty hand).</p></div>
+    <div><h3>Bonus cards</h3><div class="list" data-l="bonus">${(S.bonus_cards || []).map(x => item("bonus", bonusName(x))).join("")}</div>
+      <button data-add="bonus">Add a bonus card</button> ${num("bonus_count", S.bonus_count ?? (S.bonus_cards && !S.bonus_cards.length ? 0 : null), "number", 16)}</div></div>`;
+  document.querySelectorAll(`#S_${w} .cell`).forEach(cellState);
+  return lost.map(n => `${own}: ${n} has no usable habitat or column and is left out of the boards`);
+}
+function cellState(el) {   // show the counts of a filled cell; the egg limit and the sideways box come from the card
+  const v = el.querySelector(".b").value.trim(), c = BIRD[nm(v)];
+  el.classList.toggle("full", !!v); el.querySelector(".lim").textContent = c ? c.egg_cap : "?";
+  const box = el.querySelector("[data-c=sideways]"); el.querySelector(".sw").hidden = !(c && c.sideways) && !box.checked;
+}
+function showMode() { const m = document.querySelector("[data-k=mode]").value; $("S_net").classList.toggle("off", m !== "entered"); $("copybox").hidden = m !== "copy"; }
+
+const OLD = { human:"you", engine:"net" };
+function fill(F) {
+  if (!F || typeof F !== "object" || Array.isArray(F)) throw new Error("this is not a form (a JSON object is needed)");
+  F = { ...F };
+  for (const k in OLD) { if (F[k] && !F[OLD[k]]) F[OLD[k]] = F[k]; delete F[k]; }
+  for (const k of ["first_player", "to_move"]) { const v = String(F[k] ?? "").toLowerCase(); F[k] = OLD[v] || v; }
+  carry = F.decision ? { decision:F.decision } : {};
+  drawGen(F); drawMore(F);
+  const lost = [...drawSide("you", F.you), ...drawSide("net", F.net)];
+  showMode(); return lost;
+}
+
+const val = (root, k) => root.querySelector(`[data-k="${k}"]`).value.trim();
+const int = s => s === "" ? null : Number(s);
+const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
+function gatherSide(w) {
+  const R = $("S_" + w), g = k => int(val(R, k)), board = [];
+  R.querySelectorAll(".row").forEach(row => row.querySelectorAll(".cell").forEach((el, i) => {
+    const bird = el.querySelector(".b").value.trim(); if (!bird) return;
+    const c = k => el.querySelector(`[data-c=${k}]`), cached = {}, kept = JSON.parse(el.dataset.kept || "{}"), b = { bird, habitat:row.dataset.h, column:i + 1, eggs:int(c("eggs").value) ?? 0, cached, tucked:int(c("tucked").value) ?? 0 };
+    el.querySelectorAll("[data-f]").forEach(x => { if (Number(x.value)) cached[x.dataset.f] = Number(x.value); });
+    if (BIRD[nm(bird)]?.sideways || c("sideways").checked) b.sideways = c("sideways").checked;
+    const same = kept.name !== undefined && nm(kept.name) === nm(bird);
+    if (same) for (const k of ["history", "pink_used", "double_goal"]) if (kept[k]) b[k] = kept[k];
+    board.push([same ? kept.order : 1000 + board.length, b]);
+  }));
+  const list = l => [...R.querySelectorAll(`[data-l=${l}] > div`)].map(d => [d.querySelector("input[list]").value.trim(), d.querySelector("input[type=checkbox]")?.checked]).filter(x => x[0]);
+  const hand = list("hand"), bonus = list("bonus"), cubes = PLACES.map(([k]) => [k, g("cube_" + k)]), round = Number(val($("gen"), "round"));
+  return { cubes: cubes.every(x => x[1] === null) ? null : Object.fromEntries(cubes.map(([k, v]) => [k, v ?? 0])),
+    food: Object.fromEntries(FOODS.map(f => [f, g("food_" + f) ?? 0])), nectar_spent: Object.fromEntries(HABS.map(h => [h, g("nec_" + h) ?? 0])),
+    ...(R.dataset.carry ? { predator_carry:true } : {}), goal_points: [0, 1, 2].slice(0, round - 1).map(i => g("gp" + i)), score: g("score"),
+    hand: hand.length ? hand.map(x => x[0]) : null, hand_known: hand.filter(x => x[1]).map(x => x[0]), hand_size: g("hand_size"),
+    bonus_cards: bonus.length ? bonus.map(x => x[0]) : null, bonus_count: g("bonus_count"), board: board.sort((a, b) => a[0] - b[0]).map(x => x[1]) };
+}
+function gather() {
+  const G = $("gen"), M = $("more"), mode = val(G, "mode"), dice = [0, 1, 2, 3, 4].map(i => val(G, "die" + i)).filter(Boolean);
+  const F = { ...carry, note:val(M, "note"), seed:int(val(G, "seed")) ?? 1, round:Number(val(G, "round")), turn:int(val(G, "turn")), first_player:val(G, "first_player"), to_move:val(G, "to_move"),
+    goals:[0, 1, 2, 3].map(i => val(G, "goal" + i)), feeder:{ in:dice, out:5 - dice.length }, tray:[0, 1, 2].map(i => val(G, "tray" + i) || null),
+    known_discards:lines(M.querySelector("[data-k=known_discards]").value), known_bonus_discards:lines(M.querySelector("[data-k=known_bonus_discards]").value),
+    deck_count:int(val(M, "deck_count")), discard_count:int(val(M, "discard_count")),
+    other:mode === "copy" ? { mode, id:val(G, "cid"), decision:int(val(G, "cn")), seat:val(G, "cseat") } : { mode }, you:gatherSide("you") };
+  if (mode === "entered") F.net = gatherSide("net");
+  return F;
+}
+const keep = F => { try { localStorage.setItem("wpos_form", JSON.stringify(F)); } catch (e) { /* no storage: the form lives until the page closes */ } };
+
+let busy = false;
+async function check() {   // true = no problem that stops the load
+  const F = gather(); keep(F);
+  const j = await api("/api/position/check", { form:F }), note = j.problems.filter(p => p.startsWith("note: ")), bad = j.problems.filter(p => !p.startsWith("note: "));
+  say((j.ok ? `<p class="ok">The position can be loaded.</p>` : `<p class="bad">${bad.length} problem(s) to correct:</p><ul class="bad">${bad.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`)
+    + (note.length ? `<p>Notes (they do not stop the load):</p><ul>${note.map(p => `<li>${esc(p.slice(6))}</li>`).join("")}</ul>` : ""));
+  return j.ok ? { F, note } : null;
+}
+async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { fail(e); } finally { busy = false; } }
+
+$("bcheck").onclick = () => once(check);
+$("bload").onclick = () => once(async () => {
+  const r = await check(); if (!r) return;
+  if (r.note.length && !confirm("Load this position? Notes:\n\n" + r.note.map(p => "- " + p.slice(6)).join("\n"))) return;
+  await api("/api/position/load", { form:r.F }); location.href = "/";
+});
+$("bcopy").onclick = () => once(async () => {
+  const t = JSON.stringify(gather(), null, 2);
+  try { await navigator.clipboard.writeText(t); say(`<p class="ok">Copied.</p>`); } catch (e) { $("pbox").hidden = false; $("ptext").value = t; $("ptext").select(); say("<p>Copy the text below by hand.</p>"); }
+});
+$("bpaste").onclick = () => { $("pbox").hidden = false; $("ptext").value = ""; $("ptext").focus(); };
+$("bcancel").onclick = () => { $("pbox").hidden = true; };
+const filled = lost => say(lost.length ? `<ul class="bad">${lost.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="ok">The form is filled. Press Check.</p>`);
+$("bapply").onclick = () => once(async () => { const lost = fill(JSON.parse($("ptext").value)); $("pbox").hidden = true; filled(lost); });
+$("bclear").onclick = () => { if (confirm("Empty the whole form?")) { fill({}); say(""); } };
+$("bfill").onclick = () => once(async () => {
+  const id = $("gid").value.trim(); if (!id) throw new Error("choose a saved game first");
+  const F = await api(`/api/position/form?id=${encodeURIComponent(id)}&n=${Number($("gn").value) || 0}`); filled(fill(F)); $("msg").insertAdjacentHTML("beforeend", `<p>Filled ${esc(F.note)}.</p>`);
+});
+document.addEventListener("click", e => {
+  const add = e.target.dataset?.add;
+  if (add) { const L = e.target.parentElement.querySelector(".list"); L.insertAdjacentHTML("beforeend", item(add, "")); L.lastElementChild.querySelector("input").focus(); }
+  else if (e.target.dataset && "del" in e.target.dataset) e.target.parentElement.remove();
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset?.k === "mode") showMode();
+  if (!e.target.classList.contains("b")) return;
+  const el = e.target.closest(".cell"), c = BIRD[nm(e.target.value)], i = [...el.parentElement.querySelectorAll(".cell")].indexOf(el);
+  el.querySelector("[data-c=sideways]").checked = !!(c && c.sideways) && i < 4;   // the usual way such a bird lies; untick it for a normal place
+  cellState(el);
+});
+
+(async () => {
+  try {
+    CARDS = await api("/api/cards");
+    for (const b of CARDS.birds) BIRD[nm(b.name)] = b;
+    $("birds").innerHTML = CARDS.birds.map(b => `<option value="${esc(b.name)}">${esc(b.habitats.join(", "))} · ${b.points} points</option>`).join("");
+    $("bonus").innerHTML = CARDS.bonus.map(b => `<option value="${esc(b.name)}"></option>`).join("");
+  } catch (e) { fail(new Error("The card list did not load: " + e.message)); }
+  let F = {}; try { F = JSON.parse(localStorage.getItem("wpos_form")) || {}; } catch (e) { /* no stored form */ }
+  try { fill(F); } catch (e) { fill({}); }
+  const q = new URLSearchParams(location.search); if (q.get("id")) { $("gid").value = q.get("id"); $("gn").value = q.get("n") || 0; $("bfill").click(); }
+  try { $("games").innerHTML = (await api("/api/games")).games.map(g => `<option value="${esc(g.id)}">${esc(g.started)} · ${g.decisions ?? "?"} decisions</option>`).join(""); } catch (e) { /* the id can be typed */ }
+})();
+</script>
+</body>
+</html>

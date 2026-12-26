@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wingspan game review</title>
+<style>
+  :root { --bg:#1d2a24; --mat:#6b4a35; --slot:#5a3d2b; --card:#f1ead8; --ink:#2a2420; --hi:#ffd54a; --panel:#2b3a32;
+          --forest:#3f7d4e; --grassland:#c9a23f; --wetland:#3f7fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#eee; font:13px/1.3 system-ui,Segoe UI,sans-serif; padding:6px; }
+  button { font:inherit; cursor:pointer; border:1px solid #8886; border-radius:5px; background:#33443c; color:#eee; padding:4px 9px; }
+  button:hover { background:#46604f; } button:disabled { opacity:.4; cursor:default; }
+  button.on { background:#e8dfc6; color:var(--ink); font-weight:600; }
+  input[type=number] { font:inherit; width:64px; background:#15201b; color:#eee; border:1px solid #8886; border-radius:4px; padding:3px; }
+  a { color:#a9d8ff; } h2 { font-size:15px; margin:4px 0 6px; } h3 { font-size:13px; margin:0 0 4px; color:var(--hi); } p { margin:4px 0; }
+  .dim { color:#bbb; } .bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .panel { background:var(--panel); border-radius:6px; padding:7px 9px; min-width:0; }
+  #err { display:none; position:sticky; top:0; z-index:9; background:#7a2a1e; border:2px solid #ff8a70; border-radius:6px; padding:6px 10px; margin-bottom:6px; }
+  #err button { float:right; padding:0 7px; }
+
+  table { border-collapse:collapse; } th, td { padding:4px 9px; text-align:left; border-bottom:1px solid #fff2; vertical-align:top; }
+  th { color:#bbb; font-weight:600; } td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #games tbody tr { cursor:pointer; } #games tbody tr:hover { background:#33443c; }
+  .vo { border:1px dashed #ffb0a0; border-radius:4px; padding:0 4px; color:#ffb0a0; cursor:help; white-space:nowrap; }
+
+  .tr { display:inline-block; border-radius:4px; padding:0 6px; font-weight:700; white-space:nowrap; }
+  .tr.reliable { background:#2e6b3d; border:1px solid #7fc98f; }
+  .tr.weak { background:#6b5312; border:2px dashed #ffd54a; text-transform:uppercase; }
+  .tr.blind { background:#7a2a1e; border:3px double #ffb0a0; text-transform:uppercase; }
+  .trbox { border-radius:6px; padding:5px 7px; margin:5px 0; background:#15201b; }
+  .trbox.weak { border:2px dashed #ffd54a; } .trbox.blind { border:4px double #ffb0a0; }
+
+  #strip { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; margin-bottom:6px; }
+  #dislist { max-height:178px; overflow-y:auto; }
+  #dislist button { display:block; width:100%; text-align:left; margin:2px 0; background:#15201b; } #dislist button.on { background:#e8dfc6; }
+  #curve svg { width:100%; display:block; } #curve svg text { fill:#ccc; font-size:11px; } #curve .hit { fill:transparent; cursor:pointer; } #curve .hit:hover { fill:#fff2; }
+  #curve details { max-height:150px; overflow-y:auto; } #tip { min-height:17px; }
+
+  #main { display:grid; grid-template-columns:240px minmax(0,1fr) 350px; gap:6px; align-items:start; }
+  #turns, #dec { position:sticky; top:6px; max-height:calc(100vh - 12px); overflow-y:auto; }
+  #turns button { display:block; width:100%; text-align:left; border:0; border-radius:4px; background:none; padding:3px 5px; }
+  #turns button:hover { background:#46604f; } #turns .you { color:#a9d8ff; } #turns .net { color:#ffb0a0; }
+  #turns .d { padding-left:16px; font-size:12px; } #turns button.on { background:#e8dfc6; color:var(--ink); }
+  #turns .rd { color:var(--hi); font-weight:700; margin-top:5px; } .mk { font-weight:700; color:var(--hi); } #turns .on .mk { color:#8a3a10; }
+  .opt { border:1px solid #fff2; border-radius:5px; padding:3px 6px; margin:3px 0; display:flex; gap:7px; align-items:baseline; }
+  .opt .t { flex:1; min-width:0; } .opt .s { font-variant-numeric:tabular-nums; color:#ccc; }
+  .opt.took { background:#e8dfc6; color:var(--ink); } .opt.took .s { color:#443; }
+  .opt b { font-size:11px; white-space:nowrap; }
+  .note { border-left:4px solid var(--hi); padding:3px 7px; margin:5px 0; background:#15201b; }
+  .sec { border-top:1px solid #fff3; margin-top:8px; padding-top:7px; }
+
+  #goals { display:flex; gap:5px; flex-wrap:wrap; }
+  .goal { width:140px; background:#e8dfc6; color:var(--ink); border-radius:5px; padding:3px 5px; font-size:11px; opacity:.6; }
+  .goal.now { opacity:1; outline:2px solid var(--hi); } .goal.done { opacity:.85; background:#bdb6a2; } .goal b { display:block; font-size:10px; } .goal small { font-size:9.5px; }
+  #mid { display:grid; grid-template-columns:minmax(0,1fr) 160px; gap:6px; margin:6px 0; }
+  #mat { background:var(--mat); border-radius:10px; padding:8px; display:grid; grid-template-rows:auto repeat(3,132px); gap:6px; }
+  .row { display:grid; grid-template-columns:92px repeat(5,minmax(0,1fr)); gap:6px; min-height:0; }
+  .rlab { border-radius:7px; padding:5px; color:#fff; display:flex; flex-direction:column; gap:3px; justify-content:center; font-size:12px; } .rlab .nm { font-weight:700; font-size:13px; }
+  .nec { border-radius:4px; padding:1px 4px; background:#0004; } .nec.ahead { background:#2e8b3d; } .nec.tied { background:#a8872a; } .nec.behind { background:#a8402a; }
+  .slot { background:var(--slot); border-radius:7px; min-height:0; display:flex; align-items:center; justify-content:center; color:#fff5; } .slot.wide { grid-column:span 2; }
+  .card { background:var(--card); color:var(--ink); border-radius:6px; padding:4px 6px 0; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; position:relative; border:1px solid #0005; }
+  .card .nm { font-weight:700; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .meta { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:11.5px; } .card .vp { font-weight:800; font-size:17px; }
+  .card .pw { margin:3px -6px 0; padding:3px 6px; font-size:10.5px; flex:1; overflow:hidden; }
+  .pw.brown { background:#b98d62; } .pw.pink { background:#eeb1c8; } .pw.white { background:#fff; } .pw.teal { background:#7fd0c8; } .pw.yellow { background:#f1dc6b; } .pw.none { background:#ddd6c4; }
+  .card .on { display:flex; gap:7px; font-size:12px; font-weight:600; flex-wrap:wrap; }
+  .hab { display:inline-block; width:10px; height:10px; border-radius:2px; } .hab.forest { background:var(--forest); } .hab.grassland { background:var(--grassland); } .hab.wetland { background:var(--wetland); }
+  .tag { font-size:9.5px; background:#0002; border-radius:3px; padding:0 3px; }
+  .card.temp { box-shadow:inset 0 0 0 3px #e0392b; } .card.temp::after { content:"TEMPORARY"; position:absolute; right:3px; top:2px; font-size:9px; font-weight:800; color:#e0392b; }
+  #side { display:flex; flex-direction:column; gap:5px; }
+  .box { background:#e8dfc6; color:var(--ink); border-radius:6px; padding:4px 6px; } .box h4 { margin:0 0 2px; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#665; }
+  #dice { display:flex; flex-wrap:wrap; gap:4px; } .die { width:44px; height:32px; border-radius:7px; background:#fffdf4; border:1px solid #0004; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .stat { display:flex; justify-content:space-between; font-size:13px; line-height:16px; padding:0 3px; } .stat span:last-child { font-weight:700; } .stat.sum { border-top:1px solid #0005; }
+  .cards { display:flex; gap:5px; overflow-x:auto; height:172px; padding:3px; } .cards .card { flex:0 0 124px; }
+  .bcard { flex:0 0 118px; background:#dfe6ee; color:var(--ink); border-radius:6px; padding:5px; font-size:10.5px; overflow:hidden; } .bcard b { display:block; font-size:12px; }
+  .wheel { display:inline-block; width:1em; height:1em; border-radius:50%; border:1px solid #222a; vertical-align:middle;
+           background:conic-gradient(#2f8f83 0 72deg, #c8324b 72deg 144deg, #2f8fc8 144deg 216deg, #e8962e 216deg 288deg, #8a8f93 288deg 360deg); }
+  .ltr { display:inline-flex; width:1.2em; height:1.2em; border-radius:50%; border:1px solid #222a; vertical-align:middle; align-items:center; justify-content:center; font-size:.85em; font-weight:800; font-style:normal; background:#fffdf4; color:#2a2420; }
+  #detail { position:fixed; left:10px; bottom:10px; width:238px; background:var(--card); color:var(--ink); border-radius:8px; padding:9px; border:2px solid #000a; display:none; pointer-events:none; z-index:10; box-shadow:0 4px 18px #000a; }
+  #detail h3 { margin:0 0 4px; font-size:16px; color:var(--ink); } #detail .pw { margin:6px -9px 4px; padding:6px 9px; } #detail div { margin:2px 0; }
+</style>
+</head>
+<body>
+<div class="bar"><a href="/">Back to play</a> <button id="tgames">Games</button> <button id="tstats">Numbers</button> <span id="head"></span></div>
+<div id="err" role="alert"></div>
+<div id="lib"></div>
+<div id="rev" hidden>
+  <div id="ginfo"></div>
+  <div id="strip"><div class="panel" id="dis"></div><div class="panel" id="curve"></div></div>
+  <div class="bar">
+    <button data-step="turn:-1" title="Arrow up">Turn back</button><button data-step="dec:-1" title="Arrow left">Decision back</button>
+    <button data-step="dec:1" title="Arrow right">Decision forward</button><button data-step="turn:1" title="Arrow down">Turn forward</button>
+    <span class="dim">Arrow keys: left / right = decision, up / down = turn</span>
+    <label><input type="checkbox" id="reveal"> open the net's cards</label>
+    <span id="toggle"></span>
+  </div>
+  <div id="main"><div class="panel" id="turns"></div><div id="board"></div><div class="panel" id="dec"></div></div>
+</div>
+<div id="detail"></div>
+
+<script>
+const FOODS = ["invertebrate", "seed", "fish", "fruit", "rodent", "nectar"];
+const ICON = { invertebrate:"🐛", seed:"🌾", fish:"🐟", fruit:"🍒", nectar:"🌸" };
+const ICON_CHOICES = {
+  wild: [["colour wheel", '<span class="wheel" role="img" aria-label="wild" title="wild"></span>'], ["asterisk", "✳️"], ["question mark", "❓"], ["star", "⭐"], ["rainbow", "🌈"],
+         ["joker", "🃏"], ["die", "🎲"], ["white disc", "⚪"], ["button", "🔘"], ["fork and knife", "🍴"], ["plus", "➕"], ["letter W", '<i class="ltr" title="wild">W</i>']],
+  rodent: [["rat", "🐀"], ["mouse face", "🐭"], ["mouse", "🐁"], ["hamster", "🐹"], ["chipmunk", "🐿️"], ["beaver", "🦫"], ["letter R", '<i class="ltr" title="rodent">R</i>']],
+};
+let picked = {};
+try { picked = JSON.parse(localStorage.getItem("wp_icons")) || {}; } catch (e) { /* the defaults */ }
+for (const f in ICON_CHOICES) ICON[f] = (ICON_CHOICES[f].find(c => c[0] === picked[f]) || ICON_CHOICES[f][0])[1];
+for (const d of ["invertebrate/seed", "fruit/nectar", "seed/nectar"]) ICON[d] = d.split("/").map(f => ICON[f]).join("/");
+const HABS = ["forest", "grassland", "wetland"], HABACT = { forest:"Gain food", grassland:"Lay eggs", wetland:"Draw cards" };
+const BEAK = { left:"◀ beak", right:"beak ▶", none:"no beak side", both:"◀ beak ▶ (counts for both sides)" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let CARDS = {}, BONUS = {};
+
+function costHTML(c) {
+  const parts = [];
+  for (const f of [...FOODS, "wild"]) for (let i = 0; i < (c.cost?.[f] || 0); i++) parts.push(ICON[f]);
+  return parts.length ? parts.join(c.cost_or ? "/" : "") : "free";
+}
+function cardHTML(c, on) {
+  const tags = [c.predator && "predator", c.flocking && "flocking", c.bonus_card_bird && "bonus", (c.expansion || "").toUpperCase()].filter(Boolean);
+  CARDS[c.id] = c;
+  return `<div class="card${c.temp ? " temp" : ""}" data-cid="${c.id}"><div class="nm">${esc(c.name)}</div>
+    <div class="meta"><span class="vp">${c.points}</span><span>${costHTML(c)}</span></div>
+    <div class="meta"><span>${esc(c.nest)} · ${c.egg_cap}🥚</span><span>${c.wingspan == null ? "*" : c.wingspan + "cm"}</span><span>${{ left:"◀", right:"▶", both:"◀▶" }[c.beak] || ""}</span>
+      <span>${(c.habitats || []).map(h => `<i class="hab ${h}" title="${h}"></i>`).join(" ")}</span></div>
+    ${on || ""}<div class="pw ${esc(c.color || "none")}">${esc(c.power_text)}</div>
+    <div class="meta">${tags.map(t => `<span class="tag">${t}</span>`).join("")}</div></div>`;
+}
+function birdHTML(b) {
+  const cached = Object.entries(b.cached || {}).filter(e => e[1] > 0).map(e => ICON[e[0]] + e[1]).join(" ");
+  return cardHTML(b.card, `<div class="on"><span>🥚 ${b.eggs}/${b.card.egg_cap}</span>${cached ? `<span>cached ${cached}</span>` : ""}${b.tucked ? `<span>tucked ${b.tucked}</span>` : ""}</div>`);
+}
+const necClass = (a, b) => !a ? ["", "not qualified"] : a > b ? ["ahead", "ahead"] : a === b ? ["tied", "tied"] : ["behind", "behind"];
+const SCORE = ["birds", "bonus", "revealed", "goals", "eggs", "cached", "tucked", "nectar", "total"];
+
+function boardHTML(S, view) {
+  const P = S.players, me = P[view], other = P[view === "you" ? "net" : "you"];
+  const goals = S.goals.map(g => `<div class="goal ${g.scored ? "done" : g.round === S.round ? "now" : ""}"><b>R${g.round} ${esc(g.code)}</b>${esc(g.name)}<br>
+    you ${g.you} · net ${g.net}${g.at_scoring ? " <small>(at scoring)</small>" : ""}${g.scored ? `<br>pts ${g.points_you} · ${g.points_net}` : ""}</div>`).join("");
+  const rows = HABS.map(h => {
+    const [nc, nt] = necClass(me.nectar_spent[h], other.nectar_spent[h]); let m = "";
+    for (let col = 1; col <= 5; col++) {
+      const b = (me.board[h] || []).find(x => x.column === col);
+      if (b) { m += `<div class="slot${b.sideways ? " wide" : ""}">${birdHTML(b)}</div>`; if (b.sideways) col++; } else m += `<div class="slot">${col}</div>`;
+    }
+    return `<div class="row"><div class="rlab" style="background:var(--${h})"><span class="nm">${h[0].toUpperCase() + h.slice(1)}</span><span>${HABACT[h]}</span>
+      <span>cubes: ${me.cubes[h]}</span><span class="nec ${nc}">🌸 ${me.nectar_spent[h]} vs ${other.nectar_spent[h]} · ${nt}</span></div>${m}</div>`;
+  }).join("");
+  const stat = (k, v, c = "") => `<div class="stat${c}"><span>${k}</span><span>${v}</span></div>`;
+  const bonus = (me.bonus || []).map(b => { BONUS["h" + b.id] = b; return `<div class="bcard" data-bid="h${b.id}"><b>${esc(b.name)}</b>${esc(b.text)}<br><b>now: ${b.points_now ?? "?"} pts</b></div>`; }).join("");
+  const hidden = view === "net" && !(me.hand || []).length && me.hand_size;
+  return `<div id="goals">${goals}</div>
+    <div id="mid"><div id="mat"><b>${view === "you" ? "Your board" : "The net's board"} · play a bird: ${me.cubes.play_bird} cube(s)</b>${rows}</div>
+    <div id="side"><div class="box"><h4>Birdfeeder · ${S.feeder.out} outside</h4><div id="dice">${S.feeder.in.map(d => `<div class="die" title="${esc(d)}">${ICON[d] || esc(d)}</div>`).join("")}</div></div>
+      <div class="box"><h4>${view === "you" ? "You" : "Net"}</h4>${stat("🧊 cubes left", me.cubes_left)}${stat("🥚 eggs", me.eggs + "/" + me.egg_capacity)}
+        ${FOODS.map(f => stat(ICON[f] + " " + f, me.food[f] || 0)).join("")}${stat("🃏 hand", me.hand_size)}${stat("bonus cards", me.bonus_count)}</div>
+      ${me.breakdown ? `<div class="box"><h4>Score now</h4>${SCORE.filter(k => k !== "revealed" || me.breakdown[k] != null).map(k => stat(k, me.breakdown[k] ?? "?", k === "total" ? " sum" : "")).join("")}</div>` : ""}</div></div>
+    <b>Hand and bonus cards</b><div class="cards">${(me.hand || []).map(c => cardHTML(c)).join("") || `<span class="dim">${hidden ? me.hand_size + " hidden card(s)" : "no cards in hand"}</span>`}${bonus}</div>
+    <b>Tray</b> <span class="dim">Deck: ${S.deck_count} · Discard: ${S.discard_count ?? "?"}</span><div class="cards">${S.tray.map(c => c ? cardHTML(c) : `<span class="dim">empty</span>`).join("")}</div>`;
+}
+
+function showErr(t) { $("err").style.display = t ? "block" : "none"; $("err").innerHTML = t ? `<button id="errx" aria-label="Close">×</button>${esc(t)}` : ""; }
+async function api(path, body) {
+  try {
+    const r = await fetch(path, body === undefined ? {} : { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) });
+    const t = await r.text(); let j;
+    try { j = JSON.parse(t); } catch (e) { throw new Error(t.slice(0, 300) || r.statusText); }
+    if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+    return j;
+  } catch (e) { showErr("Server: " + e.message); return null; }
+}
+
+const num = (x, d = 1) => typeof x === "number" ? x.toFixed(d) : "?";
+const sgn = (x, d = 1) => typeof x === "number" ? (x > 0 ? "+" : "") + x.toFixed(d) : "?";
+const pct = x => typeof x === "number" ? Math.round(100 * x) + "%" : "?";
+const when = t => t ? String(t).replace("T", " ").slice(0, 16) : "";   // the server writes local time without a zone
+const link = (id, n) => `#id=${encodeURIComponent(id)}${n == null ? "" : "&n=" + n}`;
+const tagHTML = t => t ? `<span class="tr ${esc(t.tag)}">${esc(t.tag)}</span>` : `<span class="tr weak">no trust tag</span>`;
+const trustBox = t => `<div class="trbox ${esc(t?.tag || "weak")}">How far to trust the net here: ${tagHTML(t)} ${esc(t?.why)}</div>`;
+const BLINDLINE = `<p><b>Both sides of a play-out are the net. Where the net is blind, this check is blind too.</b></p>`;
+const winText = w => ({ you:"You won", net:"The net won", tie:"Tie" }[w] || "");
+
+function groupTurns(D) {
+  const out = [], seen = new Set(); let last = null;
+  D.forEach((d, i) => {
+    const setup = /^setup/.test(d.key || ""), k = [d.round, d.turn, d.seat, setup].join("|");
+    if (k !== last) { out.push({ from:i, to:i, round:d.round, turn:d.turn, seat:d.seat, setup, again:seen.has(k) }); seen.add(k); last = k; }
+    out[out.length - 1].to = i;
+  });
+  return out;
+}
+function largestDrops(P) {
+  return P.slice(1).map((p, i) => ({ i, by:P[i].lead - p.lead })).filter(x => x.by > 0).sort((a, b) => b.by - a.by).slice(0, 3);
+}
+
+let tab = "games", speed = "", speedBusy = false;
+const speedHTML = () => `<button id="bspeed" ${speedBusy ? "disabled" : ""}>Measure play-out speed</button> <span role="status">${esc(speed)}</span>`;
+async function measure() {
+  const show = () => { if ($("speed")) $("speed").innerHTML = speedHTML(); };
+  showErr(""); speedBusy = true; speed = "Measuring. The first play-out can take some minutes; the play page waits meanwhile."; show();
+  const j = await api("/api/playout/speed");
+  speedBusy = false;
+  speed = j ? `${num(j.games_per_second)} games per second (${j.games} games in ${num(j.seconds)} s; warm-up ${num(j.warmup_seconds)} s; graphics memory ${j.gpu_memory_mb ?? "?"} MB; at most ${j.cap ?? "?"} per request). ${j.note || ""}` : ""; show();
+}
+async function drawLib() {
+  const t = tab; $("lib").innerHTML = "Loading...";
+  const j = await api(t === "games" ? "/api/games" : "/api/stats");
+  if (t !== tab) return;
+  if (!j) { $("lib").innerHTML = "Not available."; return; }
+  if (t === "stats") {
+    $("lib").innerHTML = (j.tables || []).map(T => `<div class="panel" style="margin-bottom:6px"><h2>${esc(T.title)}</h2>${T.note ? `<p class="dim">${esc(T.note)}</p>` : ""}
+      <table><tr>${T.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${T.rows.map(r => `<tr>${r.map(c =>
+        typeof c === "number" ? `<td class="num">${Number.isInteger(c) ? c : c.toFixed(2)}</td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`).join("") || "No numbers yet.";
+    return;
+  }
+  $("lib").innerHTML = `<p id="speed">${speedHTML()}</p><table id="games"><thead><tr><th>Date</th><th>Net</th><th>Kind</th><th>Result</th><th class="num">You</th><th class="num">Net</th><th class="num">Notes</th><th class="num">Hints</th><th>Switches on</th><th></th></tr></thead><tbody>${
+    (j.games || []).map(g => `<tr data-open="${esc(g.id)}"><td><a href="${link(g.id)}">${esc(when(g.started))}</a></td><td>${esc(g.net)}</td>
+      <td>${esc(g.kind || "")}${g.parent?.id ? ` of ${esc(g.parent.id)}, decision ${esc(g.parent.decision)}` : ""}</td><td>${g.over ? winText(g.winner) : "not finished"}</td>
+      <td class="num">${g.you_total ?? ""}</td><td class="num">${g.net_total ?? ""}</td><td class="num">${g.notes ?? 0}</td><td class="num">${g.hints ?? 0}</td>
+      <td>${esc((g.switches_on || []).join(", "))}</td><td>${g.loadable ? "" : `<span class="vo" title="${esc(g.view_only_reason)}">view only</span>`}</td></tr>`).join("")}</tbody></table>${(j.games || []).length ? "" : "No saved games."}`;
+}
+
+let G = null, view = "you", relOnly = false, games = 128, job = null, posTimer = 0;   // job: the running server work, one at a time
+const D = () => G.data.decisions;
+const at = () => D()[G.cur] || null;                                                  // null = the end
+const indexOf = i => { const k = D().findIndex(d => d.index === i); return k < 0 ? D().length : k; };
+const endIndex = () => D().length ? D()[D().length - 1].index + 1 : 0;
+const notesAt = i => G.data.reports.filter(r => indexOf(r.decision) === i);
+
+async function fetchGame(id) {
+  const j = await api("/api/game?id=" + encodeURIComponent(id));
+  if (j) { j.decisions ||= []; j.reports ||= []; j.header ||= {}; }
+  return j;
+}
+let wanted = null;                                                                    // the last address asked for: a slow answer for an older one is dropped
+async function route() {
+  const q = new URLSearchParams(location.hash.slice(1)), id = q.get("id"), n = q.get("n");
+  wanted = id; showErr("");
+  $("lib").hidden = !!id; $("rev").hidden = !id;
+  $("tgames").className = !id && tab === "games" ? "on" : ""; $("tstats").className = !id && tab === "stats" ? "on" : "";
+  if (!id) { G = null; job = null; $("head").textContent = ""; return drawLib(); }
+  if (!G || G.id !== id) {
+    G = null; job = null; $("rev").hidden = true; $("head").textContent = "Loading...";
+    const j = await fetchGame(id);
+    if (wanted !== id) return;
+    if (!j) { $("head").textContent = id + " could not be opened."; return; }
+    G = { id, data:j, cur:0, pos:null, checks:{}, curve:new Map(), curveDone:false, groups:groupTurns(j.decisions) };
+    $("rev").hidden = false; drawTop();
+  }
+  go(n == null ? 0 : indexOf(Number(n)));
+}
+
+function go(i) {
+  G.cur = Math.max(0, Math.min(D().length, i)); G.pos = null; showErr("");
+  history.replaceState(null, "", link(G.id, at() ? at().index : endIndex()));
+  drawStep(); clearTimeout(posTimer); posTimer = setTimeout(loadPos, 80);             // a held arrow key does not ask for every board on the way
+}
+function step(what, by) {
+  if (what === "dec") return go(G.cur + by);
+  const k = at() ? G.groups.findIndex(g => G.cur <= g.to) : G.groups.length, g = G.groups[Math.max(0, k + by)];
+  go(g ? g.from : D().length);
+}
+async function loadPos() {
+  const g = G, c = g?.cur; if (!g) return;
+  const why = !g.data.loadable ? g.data.view_only_reason || "view only" : !at() && !g.data.header.over ? "The record stops here: the game was not finished." : null;
+  if (why) { $("board").innerHTML = `<div class="panel">No board: ${esc(why)}</div>`; return; }
+  const j = await api(`/api/position?id=${encodeURIComponent(g.id)}&n=${at() ? at().index : endIndex()}&reveal=${$("reveal").checked ? 1 : 0}`);
+  if (G !== g || g.cur !== c) return;
+  if (!j) { $("board").innerHTML = `<div class="panel">No board for this decision (see the message on top).</div>`; return; }
+  g.pos = j.state; drawBoard(); drawDecision();
+}
+function drawBoard() {
+  const S = G?.pos; if (!S) return;
+  CARDS = {}; BONUS = {};
+  $("toggle").innerHTML = ["you", "net"].map(w => `<button data-view="${w}" class="${view === w ? "on" : ""}">${w === "you" ? "You" : "Net"}: ${S.players[w].score}${S.players[w].score_excludes_bonus ? " + bonus" : ""}${S.first_player === w ? " · 1st" : ""}</button>`).join(" ");
+  $("board").innerHTML = boardHTML(S, view);
+}
+
+const dis = () => D().filter(d => d.seat === "you" && d.net_view && d.net_view.agree === false).sort((a, b) => (b.net_view.gap ?? -1) - (a.net_view.gap ?? -1));
+function drawTop() {
+  const h = G.data.header, f = h.final, mine = D().filter(d => d.seat === "you" && d.texts.length > 1), lack = mine.filter(d => !d.net_view).length;
+  $("head").textContent = `${when(h.started)} · ${h.net} · ${h.over ? winText(h.winner) + (f ? ` ${f.you.total} : ${f.net.total}` : "") : "not finished"}`;
+  $("ginfo").innerHTML = (h.parent?.id ? `<p>Started from <a href="${link(h.parent.id, h.parent.decision)}">${esc(h.parent.id)}, decision ${esc(h.parent.decision)}</a></p>` : "")
+    + (G.data.loadable ? "" : `<p><span class="vo">view only</span> ${esc(G.data.view_only_reason)}. No boards, no play-outs, no play on from here.</p>`)
+    + (G.data.reports.length ? `<p>Your notes: ${G.data.reports.map(r => `<button data-go="${indexOf(r.decision)}">${esc(r.note)}</button>`).join(" ")}</p>` : "");
+  drawDis(lack); drawCurve();
+}
+function drawDis(lack = D().filter(d => d.seat === "you" && d.texts.length > 1 && !d.net_view).length) {
+  const all = dis(), L = all.filter(d => !relOnly || d.trust?.tag === "reliable"), top = $("dislist")?.scrollTop || 0;
+  const nets = [...new Set(D().filter(d => d.seat === "you" && d.net_view).map(d => d.net_view.net))];
+  $("dis").innerHTML = `<h3>Where the net disagreed most</h3>
+    <div class="bar"><label><input type="checkbox" id="rel" ${relOnly ? "checked" : ""}> reliable only</label><span>${L.length} of ${all.length} disagreements${nets.length ? " · judged by " + esc(nets.join(", ")) : ""}</span></div>
+    ${lack ? `<p>${lack} of your decisions have no net view yet.</p>` : ""}
+    ${G.data.loadable ? `<div class="bar"><button data-job="netview" ${job ? "disabled" : ""}>${lack ? "Compute the net's view" : "Compute the net's view with the net now loaded"}</button>${jobHTML("netview")}</div>` : ""}
+    <div id="dislist">${L.map(d => { const i = indexOf(d.index); return `<button data-go="${i}" class="${i === G.cur ? "on" : ""}">R${d.round} T${d.turn} ${tagHTML(d.trust)} you: <b>${esc(d.texts[d.chosen_ix])}</b> · the net prefers: <b>${esc(d.texts[d.net_view.first_ix])}</b> · by ${num(d.net_view.gap, 2)}</button>`; }).join("")}</div>`;
+  $("dislist").scrollTop = top;
+}
+
+function drawTurns() {
+  let r = 0, h = "";
+  const mk = (a, b) => { let x = 0, n = 0; for (let i = a; i <= b; i++) { if (D()[i].net_view?.agree === false && D()[i].seat === "you") x++; n += notesAt(i).length; } return `${x ? ` <span class="mk" title="the net prefers another option">≠${b > a ? x : ""}</span>` : ""}${n ? ` <span class="mk" title="your note">✎</span>` : ""}`; };
+  const took = d => esc(d.texts[d.chosen_ix]);
+  for (const g of G.groups) {
+    if (g.round !== r) { r = g.round; h += `<div class="rd">Round ${r}</div>`; }
+    const open = G.cur >= g.from && G.cur <= g.to;
+    h += `<button data-go="${g.from}" class="${g.seat}" ${open ? 'aria-expanded="true"' : ""}><b>${g.setup ? "Setup" : "T" + g.turn} ${g.seat === "you" ? "You" : "Net"}</b>${g.again ? " (asked again)" : ""}: ${g.setup ? "" : took(D()[g.from])}${mk(g.from, g.to)}</button>`;
+    if (open) for (let i = g.from; i <= g.to; i++) h += `<button data-go="${i}" class="d${i === G.cur ? " on" : ""}">${took(D()[i])}${mk(i, i)}</button>`;
+  }
+  h += `<button data-go="${D().length}" class="${at() ? "" : "on"}"><b>End</b>${notesAt(D().length).length ? ' <span class="mk">✎</span>' : ""}</button>`;
+  $("turns").innerHTML = h;
+  const L = $("turns"), on = L.querySelector(".on");                                  // scroll the list only, not the page
+  if (on) { const a = L.getBoundingClientRect(), b = on.getBoundingClientRect(); if (b.top < a.top || b.bottom > a.bottom) L.scrollTop += b.top - a.top - a.height / 2; }
+}
+
+function checkHTML(d) {
+  const R = G.checks[d.index];
+  const res = R ? `<table><tr><th>Option</th><th class="num">Lead</th><th class="num">Against the move made</th><th class="num">Win share</th><th class="num">Games</th></tr>${(R.results || []).map(x =>
+      `<tr><td>${esc(x.text)}${x.ix === d.chosen_ix ? " <b>(you)</b>" : ""}${x.ix === d.net_view?.first_ix ? " <b>(the net prefers)</b>" : ""}</td>
+       <td class="num">${sgn(x.lead)} ± ${num(x.lead_se)}</td><td class="num">${typeof x.diff === "number" ? `${sgn(x.diff)} ± ${num(x.diff_se)}` : ""}</td><td class="num">${pct(x.win)}</td><td class="num">${x.games ?? "?"}</td></tr>`).join("")}</table>
+      <p class="dim">Lead = your final score minus the net's, on average; ± = its noise (standard error). A tie counts as half a win.</p>${trustBox(R.trust || d.trust)}${R.note ? `<p>${esc(R.note)}</p>` : ""}${R.cap ? `<p class="dim">${R.games_per_option} games per option (at most ${R.cap} per check in total)${R.from_file ? `; ${R.from_file} option(s) read from the saved results` : ""}.</p>` : ""}` : "";
+  return `<div class="sec"><h3>Truth check</h3>${BLINDLINE}
+    <div class="bar"><label>Games per option <input type="number" data-games min="2" step="1" value="${games}"></label><button data-job="playout" ${job ? "disabled" : ""}>Check by play-outs</button>${jobHTML("playout")}</div>${res}</div>`;
+}
+function drawDecision() {
+  const d = at(), notes = notesAt(G.cur).map(r => `<div class="note"><b>Your note</b> (${esc(when(r.time))}): ${esc(r.note)}${r.last_log ? `<br><span class="dim">Last log line then: ${esc(r.last_log)}</span>` : ""}</div>`).join("");
+  if (!d) {
+    const f = G.data.header.final;
+    $("dec").innerHTML = `<h3>${G.data.header.over ? "End of the game" : "End of the record"}</h3>${notes}${f ? `<table><tr><th></th><th class="num">You</th><th class="num">Net</th></tr>${SCORE.map(k => `<tr><td>${k}</td><td class="num">${f.you[k] ?? ""}</td><td class="num">${f.net[k] ?? ""}</td></tr>`).join("")}</table>` : ""}`;
+    return;
+  }
+  const you = d.seat === "you", nv = you ? d.net_view : null, sc = you ? nv?.logits : d.logits, choice = d.texts.length > 1;
+  const so = G.pos?.options || [], same = so.length === d.texts.length;               // bonus card texts of the options, for the full card view
+  const opts = d.texts.map((t, i) => {
+    const b = same && so[i].bonus_name ? "o" + i : null; if (b) BONUS[b] = { name:so[i].bonus_name, text:so[i].bonus_text, points_now:so[i].points_now };
+    return `<div class="opt${i === d.chosen_ix ? " took" : ""}"${b ? ` data-bid="${b}"` : ""}><span class="t">${esc(t)}</span>${nv && i === nv.first_ix ? "<b>the net prefers</b>" : ""}${i === d.chosen_ix ? `<b>${you ? "you took this" : "the net took this"}</b>` : ""}${sc ? `<span class="s">${num(sc[i], 2)}</span>` : ""}</div>`;
+  }).join("");
+  let say = "";
+  if (!choice) say = `<p class="dim">Only one option: no choice here.</p>`;
+  else if (nv) say = `<p>${nv.agree ? "The net prefers the same option as you." : `The net prefers <b>${esc(d.texts[nv.first_ix])}</b>, by ${num(nv.gap, 2)} over your choice.`}</p>${trustBox(d.trust)}
+      <p class="dim">Numbers = scores of the net ${esc(nv.net)}. They are its opinion, not points.</p>`;
+  else if (you) say = `<p>The net's view of this decision is not computed.</p>`;
+  else say = sc ? `${trustBox(d.trust)}<p class="dim">Numbers = the net's own scores. They are its opinion, not points.</p>` : `<p class="dim">No scores were saved here (source: ${esc(d.source)}).</p>`;
+  $("dec").innerHTML = `<p class="dim">Round ${d.round}, turn ${d.turn} · ${you ? "you decide" : "the net decides"} · decision ${d.index}</p><h3>${esc(d.question)}</h3>${notes}${say}${opts}
+    ${you && choice && G.data.loadable ? checkHTML(d) : ""}
+    ${G.data.loadable ? `<div class="sec"><button data-job="branch" ${job ? "disabled" : ""}>Play on from here</button><p>This replaces the game that is now open in the play page. That game stays saved up to its last move.</p>${jobHTML("branch")}</div>` : ""}`;
+}
+function drawStep() { drawTurns(); drawDecision(); drawDis(); if (G.curve.size) drawCurve(); }
+
+function curvePoints() {
+  const P = [...G.curve.values()].filter(p => typeof p.lead === "number").sort((a, b) => a.index - b.index), f = G.data.header.final;
+  if (P.length && G.curveDone && G.data.header.over && f) P.push({ index:endIndex(), round:P[P.length - 1].round, end:true, lead:f.you.total - f.net.total, lead_se:0 });
+  return P;
+}
+const pointText = p => p.end ? `Final result: ${sgn(p.lead, 0)}` : `Round ${p.round}, turn ${p.turn}: lead ${sgn(p.lead)} ± ${num(p.lead_se)}, win share ${pct(p.win)}${p.trust ? ", trust: " + p.trust.tag : ""}`;
+function curveSVG(P) {
+  const W = 860, H = 190, L = 38, R = 14, T = 18, B = 20, se = p => p.lead_se || 0;
+  let lo = Math.min(0, ...P.map(p => p.lead - se(p))), hi = Math.max(0, ...P.map(p => p.lead + se(p)));
+  const tick = [1, 2, 5, 10, 20, 50, 100].find(s => (hi - lo) / s <= 6) || 200;
+  lo = Math.floor(lo / tick) * tick; hi = Math.ceil(hi / tick) * tick; if (lo === hi) hi = lo + tick;
+  const dx = (W - L - R) / P.length, x = i => L + dx * (i + .5), y = v => T + (H - T - B) * (hi - v) / (hi - lo), pt = (i, v) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+  let s = "";
+  for (let v = lo; v <= hi; v += tick) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#fff9" : "#fff2"}"/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v > 0 ? "+" : ""}${v}</text>`;
+  P.forEach((p, i) => { if (i === 0 || p.round !== P[i - 1].round) s += `${i ? `<line x1="${x(i) - dx / 2}" x2="${x(i) - dx / 2}" y1="${T}" y2="${H - B}" stroke="#fff6" stroke-dasharray="4 3"/>` : ""}<text x="${x(i) - dx / 2 + 3}" y="${H - 6}">Round ${p.round}</text>`; });
+  s += `<polygon points="${[...P.map((p, i) => pt(i, p.lead + se(p))), ...P.map((p, i) => pt(i, p.lead - se(p))).reverse()].join(" ")}" fill="#a9d8ff" opacity=".22"/>
+    <polyline points="${P.map((p, i) => pt(i, p.lead)).join(" ")}" fill="none" stroke="#a9d8ff" stroke-width="2"/>`;
+  const drops = largestDrops(P);
+  for (const { i } of drops) s += `<line x1="${x(i)}" y1="${y(P[i].lead)}" x2="${x(i + 1)}" y2="${y(P[i + 1].lead)}" stroke="#ff8a70" stroke-width="3"/>`;
+  const here = P.filter(p => p.index <= (at()?.index ?? endIndex())).length - 1;          // the turn now open in the review
+  P.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.lead)}" r="${i === here ? 6 : 4}" fill="${i === here ? "#ffd54a" : "#a9d8ff"}" stroke="#2b3a32" stroke-width="2"/>`; });
+  for (const { i, by } of drops) s += `<path d="M${x(i) - 5} ${y(P[i].lead) - 15}h10l-5 8z" fill="#ff8a70"/><text x="${x(i) + 8}" y="${y(P[i].lead) - 7}">-${by.toFixed(1)}</text>`;
+  P.forEach((p, i) => { s += `<rect class="hit" data-go="${indexOf(p.index)}" data-tip="${esc(pointText(p))}" x="${x(i) - dx / 2}" y="${T}" width="${dx}" height="${H - T - B}"/>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your forecast lead at each of your turns">${s}</svg>`;
+}
+function drawCurve() {
+  const P = curvePoints(), open = $("curve").querySelector("details")?.open;
+  $("curve").innerHTML = `<h3>Game curve</h3>${G.data.loadable ? `<div class="bar"><label>Games per turn <input type="number" data-games min="2" step="1" value="${games}"></label><button data-job="curve" ${job ? "disabled" : ""}>Draw the game curve</button>${jobHTML("curve")}</div>` : `<p>Not possible for a view only game.</p>`}
+    ${P.length ? `<div id="tip" class="dim">Point at a turn for its numbers, click to open it.</div>${curveSVG(P)}
+      <p class="dim">Your forecast lead at the start of each of your turns; band = ± its noise (standard error). ▼ = the largest drops (at most 3): the lead fell by that much from this turn to the next point, by both sides' moves, the cards and the noise together.</p>${BLINDLINE}${G.curveNote ? `<p class="dim">${esc(G.curveNote)}</p>` : ""}
+      <details ${open ? "open" : ""}><summary>Numbers of the curve</summary>${P.map(p => `<div><button data-go="${indexOf(p.index)}">${esc(pointText(p))}</button></div>`).join("")}</details>` : ""}`;
+}
+
+const jobHTML = k => job?.kind === k ? `<span role="status">${esc(job.text)}</span>${k === "netview" || k === "curve" ? ` <button data-stop>Stop</button>` : ""}` : "";
+function redraw() { if (!G) return; drawDis(); drawDecision(); drawCurve(); }
+async function run(kind) {
+  if (job || !G) return;
+  const g = G, d = at(), me = job = { kind, text:"Working. The board waits until the server is done." + (kind === "playout" || kind === "curve" ? " The first play-out can take some minutes." : "") }, on = () => job === me && G === g;
+  if (kind === "branch" && !confirm("Play on from here? This replaces the game that is now open in the play page.")) { job = null; return; }
+  showErr(""); redraw();
+  if (kind === "branch") {
+    const j = await api("/api/branch", { id:g.id, n:d.index });
+    if (j) { if (j.warning) alert(j.warning); location.href = "/"; return; }
+  } else if (kind === "playout") {
+    const j = await api("/api/playout", { id:g.id, n:d.index, options:null, games });
+    if (j) g.checks[d.index] = j;
+  } else if (kind === "netview") {
+    let sum = 0;
+    while (on()) {
+      const j = await api("/api/netview", { id:g.id });
+      if (!j) break;
+      sum += j.added || 0; me.text = `${sum} decisions computed${j.total != null ? ` (${j.total} in all)` : ""}...`;
+      if (j.skipped_reason) { showErr("The net's view: " + j.skipped_reason); break; }
+      if (j.done !== false) break;
+      if (!j.added) { showErr("The server says more decisions remain but computed none. Stopped."); break; }
+      if (on()) redraw();
+    }
+    const j = sum && G === g ? await fetchGame(g.id) : null;                           // also after Stop: what was computed is saved
+    if (j) { g.data = j; g.groups = groupTurns(j.decisions); if (G === g) { drawTop(); drawTurns(); } }
+  } else if (kind === "curve") {
+    let from; g.curve = new Map(); g.curveDone = false;                            // no "from" in the first call: the saved points come at once
+    while (on()) {
+      const j = await api("/api/curve", { id:g.id, games, from });
+      if (!j) break;
+      for (const p of j.points || []) g.curve.set(p.index, p);
+      me.text = `${g.curve.size} turns done...`;
+      g.curveNote = j.note;
+      if (j.done) { g.curveDone = true; break; }
+      if (j.next == null || j.next === from) { showErr("The server did not say where the curve goes on. Stopped."); break; }
+      from = j.next; if (on()) redraw();
+    }
+  }
+  if (job === me) job = null;
+  if (G === g) redraw();
+}
+
+document.addEventListener("click", e => {
+  const t = s => e.target.closest(s); let x;
+  if (t("a")) return;                                                                  // links work by themselves
+  if (e.target.id === "errx") showErr("");
+  else if (e.target.id === "tgames" || e.target.id === "tstats") { tab = e.target.id.slice(1); if (location.hash) location.hash = ""; else route(); }
+  else if (e.target.id === "bspeed") measure();
+  else if (x = t("[data-open]")) location.hash = link(x.dataset.open);
+  else if (!G) return;
+  else if (x = t("[data-stop]")) { job = null; redraw(); }
+  else if (x = t("[data-job]")) run(x.dataset.job);
+  else if (x = t("[data-go]")) go(Number(x.dataset.go));
+  else if (x = t("[data-step]")) { const [w, by] = x.dataset.step.split(":"); step(w, Number(by)); }
+  else if (x = t("[data-view]")) { view = x.dataset.view; drawBoard(); drawDecision(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "reveal") loadPos();
+  else if (e.target.id === "rel") { relOnly = e.target.checked; drawDis(); }
+  else if (e.target.matches("[data-games]")) { games = Math.max(2, Math.round(Number(e.target.value)) || 128); document.querySelectorAll("[data-games]").forEach(i => { i.value = games; }); }
+});
+document.addEventListener("keydown", e => {
+  const m = { ArrowLeft:["dec", -1], ArrowRight:["dec", 1], ArrowUp:["turn", -1], ArrowDown:["turn", 1] }[e.key];
+  if (!m || !G || $("rev").hidden || e.ctrlKey || e.altKey || e.metaKey || e.target.matches?.("input[type=number]")) return;
+  e.preventDefault(); step(...m);
+});
+document.addEventListener("mouseover", e => {
+  const tip = e.target.closest("[data-tip]"); if (tip && $("tip")) $("tip").textContent = tip.dataset.tip;
+  const b = BONUS[e.target.closest("[data-bid]")?.dataset.bid], c = CARDS[e.target.closest("[data-cid]")?.dataset.cid], P = $("detail");
+  P.style.display = b || c ? "block" : "none";
+  if (b) P.innerHTML = `<h3>${esc(b.name)}</h3><div>bonus card</div><div>${esc(b.text)}</div><div><b>now: ${b.points_now ?? "?"} pts</b></div>`;
+  else if (c) P.innerHTML = `<h3>${esc(c.name)}</h3><div><b>${c.points}</b> points · cost ${costHTML(c)}</div><div>nest: ${esc(c.nest)} · egg limit ${c.egg_cap} · ${c.wingspan == null ? "*" : c.wingspan + " cm"}</div>
+    <div>habitats: ${(c.habitats || []).join(", ")}${c.beak ? " · " + (BEAK[c.beak] || "") : ""}</div><div class="pw ${esc(c.color || "none")}">${esc(c.power_text) || "no power"}</div>
+    <div>${[c.predator && "predator", c.flocking && "flocking", c.bonus_card_bird && "bonus-card bird", c.temp && "TEMPORARY (not yet kept)", (c.expansion || "").toUpperCase()].filter(Boolean).join(" · ")}</div>`;
+});
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
