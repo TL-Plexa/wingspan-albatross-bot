@@ -53,6 +53,10 @@ Games are saved on your computer in the `play_games` folder. The server runs one
 
 Found a blind spot, or a rule that works wrongly? Please open an issue with the birds involved, what the bot did and what you expected. The seed of the game helps too.
 
+## Known issue
+
+In the position editor, a position with only your own side filled in is sometimes refused with a "deck count" message, although it is valid. Filling in both sides avoids it. Normal games are not affected. The self-test reports this as one failed check (`web_position.jl`).
+
 ## For developers
 
 | Folder | Contents |
