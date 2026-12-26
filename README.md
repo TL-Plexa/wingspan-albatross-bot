@@ -8,6 +8,10 @@ This repository has three parts:
 - **A trained network.** It reads each card, bonus card and goal as a separate item and learns how they work together (a card-attention transformer). It picks its move directly, without looking ahead.
 - **A browser page** to play against it, review your games and set up positions.
 
+## Tier list
+
+**[See the tier list](https://tl-plexa.github.io/wingspan-albatross-bot/)**: how far ahead the bot finishes when it plays each bird in round 1, 2, 3 or 4, and overall. It comes from 112,000 games of a newer network (`attn_upL_r5`) than the one included here.
+
 ## Play a game
 
 You need a computer with [Julia](https://julialang.org/downloads/) 1.12. A graphics card is not required: an NVIDIA card is used if you have one, otherwise the network runs on the processor.
