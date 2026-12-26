@@ -1,0 +1,86 @@
+{
+ "written": "2026-12-23",
+ "net": "attn_upK_r3",
+ "about": "How far the net's opinion can be trusted, per kind of decision. The first row whose key and question both match is used.",
+ "rows": [
+  {
+   "kind": "Setup: which bonus card to keep",
+   "key": "^setup_bonus$",
+   "tag": "weak",
+   "why": "The net does see which card each option is here (unlike later in the game), but how well it chooses is not measured."
+  },
+  {
+   "kind": "Which bonus card to keep, copy, score or discard",
+   "key": "(^|_)(keep_bonus|keep_bonus_card|discard_bonus(_\\d+)?|discard_drawn_\\d+|score_card|copy_card)$",
+   "tag": "blind",
+   "why": "The net has no input that tells it which bonus card an option is."
+  },
+  {
+   "kind": "Which discarded bonus card to keep",
+   "key": "(^|_)keep_card$",
+   "question": "bonus card",
+   "tag": "blind",
+   "why": "The net has no input that tells it which bonus card an option is."
+  },
+  {
+   "kind": "Use a power that also gives the other player something",
+   "key": "(^|_)(activate_coop|give_card|card_to_give|give_rodent|give_nectar)$",
+   "tag": "weak",
+   "why": "It says yes almost always."
+  },
+  {
+   "kind": "Late plans: give up a card or food now",
+   "key": "(^|_)(end_turn_discard|end_turn_keep|egg_discard_\\d+)$",
+   "tag": "weak",
+   "why": "The net is weak at plans that pay late (hold a card, save food for a round-end play)."
+  },
+  {
+   "kind": "Late plans: discard for an extra food or egg",
+   "question": "^(Gain food: discard 1 card for|Lay eggs: discard 1 card or)",
+   "tag": "weak",
+   "why": "The net is weak at plans that pay late (hold a card, save food for a round-end play)."
+  },
+  {
+   "kind": "Late plans: play another bird with a power",
+   "key": "(^|_)additional_bird_card$",
+   "tag": "weak",
+   "why": "It plays too few extra birds in round 4."
+  },
+  {
+   "kind": "Late plans: order of the round-end and game-end powers",
+   "key": "^select_(teal|yellow)$",
+   "tag": "weak",
+   "why": "The net is weak at plans that pay late, round-end and game-end powers included."
+  },
+  {
+   "kind": "Main action in round 4",
+   "question": "^Round 4(, turn \\d+)?: choose your action",
+   "tag": "reliable",
+   "why": "The point count of round 4 and the round goals are its strong side. Exception: a saved plan, or the other player's hidden bonus cards."
+  },
+  {
+   "kind": "Food: which die, which food, paying for a bird",
+   "key": "^(food_\\d+_(die|food|reset)|((copy|repeat|white|pred\\d+)_)*(pb_pay_food|reset_food))$",
+   "tag": "reliable",
+   "why": "Food and nectar use is one of its strong sides."
+  },
+  {
+   "kind": "Food: paying for a bird from the hand, paid resets",
+   "question": "^(Pay for |Gain food: pay 1 food|Draw cards: pay 1 food)",
+   "tag": "reliable",
+   "why": "Food and nectar use is one of its strong sides."
+  },
+  {
+   "kind": "Everything else",
+   "tag": "weak",
+   "why": "Not measured yet for this kind of decision."
+  }
+ ],
+ "general": [
+  {
+   "kind": "Anything that depends on the other player's hidden bonus cards",
+   "tag": "weak",
+   "why": "Its forecast ran 7.4 points too high at its last turn in 18 games. No single question shows this, so no row above can catch it."
+  }
+ ]
+}
