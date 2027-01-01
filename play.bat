@@ -11,6 +11,7 @@ set WZ_TEMP_CARDS=1
 set WZ_OPTIONAL_START=1
 set WZ_OPTIONAL_OTHER=1
 set WZ_SPLIT_KEYS=1
+set WZ_RAVEN_R1=1
 cd /d "%~dp0"
 where nvidia-smi >nul 2>nul
 if errorlevel 1 goto cpu

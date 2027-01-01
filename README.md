@@ -10,7 +10,7 @@ This repository has three parts:
 
 ## Tier list
 
-**[See the tier list](https://tl-plexa.github.io/wingspan-albatross-bot/)**: how far ahead the bot finishes when it plays each bird in round 1, 2, 3 or 4, and overall. It comes from 112,000 games of a newer network (`attn_upL_r5`) than the one included here.
+**[See the tier list](https://tl-plexa.github.io/wingspan-albatross-bot/)**: how far ahead the bot finishes when it plays each bird in round 1, 2, 3 or 4, and overall. It comes from 112,000 games of the network included here (`attn_crB_r7`).
 
 ## Play a game
 
@@ -29,7 +29,7 @@ You need a computer with [Julia](https://julialang.org/downloads/) 1.12. A graph
 
 ```
 export WZ_PB_FOOD_CHOICE=1 WZ_PB_ON_TOP=1 WZ_EXTRA_CARD_CHOICE=1 WZ_RESET_FOOD_CHOICE=1 WZ_RESET_CHOICE=1 WZ_GALAH_CHOICE=1
-export WZ_OPTIONAL_GAINS=1 WZ_TEMP_CARDS=1 WZ_OPTIONAL_START=1 WZ_OPTIONAL_OTHER=1 WZ_SPLIT_KEYS=1
+export WZ_OPTIONAL_GAINS=1 WZ_TEMP_CARDS=1 WZ_OPTIONAL_START=1 WZ_OPTIONAL_OTHER=1 WZ_SPLIT_KEYS=1 WZ_RAVEN_R1=1
 julia --project=web/cpu -e "using Pkg; Pkg.instantiate()"
 julia --project=web/cpu web/cpu/web_play_cpu.jl
 ```
@@ -46,6 +46,7 @@ This has only been run on Windows so far.
 - **Go back:** undo your last choice, as long as no hidden information (a card draw, a dice roll) has come out since.
 - **Card details:** point at a card or bonus card to see it in full.
 - **Review:** go through your saved games.
+- **House rule:** nobody may play a Common Raven or Chihuahuan Raven in round 1, as in tournament play. The network was trained with this rule.
 - **Load a position:** set up a board by hand and continue from there.
 
 Games are saved on your computer in the `play_games` folder. The server runs one game at a time.
@@ -66,7 +67,7 @@ In the position editor, a position with only your own side filled in is sometime
 | Folder | Contents |
 |---|---|
 | `src` | The engine (`state.jl`, `rules.jl`, `powers*.jl`) and the network (`attn_*.jl` and its input files) |
-| `net` | The trained weights (`attn_upF_r18`) and the settings of a simple fallback policy, used for the few decisions the network cannot take as input |
+| `net` | The trained weights (`attn_crB_r7`) and the settings of a simple fallback policy, used for the few decisions the network cannot take as input |
 | `web` | The game server and its pages. `web/cpu` runs it without an NVIDIA card |
 | `data` | Card, bonus card and goal tables |
 

@@ -385,17 +385,19 @@ function val_put!(S, C, P, VT, VC, VD, g, k, p)
     return nothing
 end
 
-function val_kernel!(S, C, P, VT, VC, VD, gp, og, G)
+function val_kernel!(S, C, P, VT, VC, VD, gp, og, G, RT)
     g = (blockIdx().x - 1) * blockDim().x + threadIdx().x
     g > G && return nothing
     @inbounds gp[g, 1] == 0 && return nothing
     val_put!(S, C, P, VT, VC, VD, g, Int(@inbounds og[gp[g, 2]]), acting_player(S, g))
+    rare_put!(RT, S, C, VD, g, Int(@inbounds og[gp[g, 2]]))
     return nothing
 end
 function val_fill!(p, Sd, Cd, Pd, G::Integer)
     (p.kind == DP_ATTN && p.N.val) || return nothing
     T = p.T
-    @cuda threads = 128 blocks = cld(G, 128) val_kernel!(Sd, Cd, Pd, T.vft, T.vfc, T.vfd, T.gp, T.og, G)
+    @cuda threads = 128 blocks = cld(G, 128) val_kernel!(Sd, Cd, Pd, T.vft, T.vfc, T.vfd, T.gp, T.og, G, rare_buf(T))
+    payoff_fill!(T, Sd, Cd, G)
     fill!(T.vfr, Int32(1))
     return nothing
 end

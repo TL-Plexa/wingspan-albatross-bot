@@ -17,14 +17,19 @@
   "bonus_opt": 1,
   "card_opt": 1,
   "card_opt_fix": 1,
+  "gift_in": 1,
+  "val_in": 1,
+  "form_fix": 1,
+  "rare_in": 1,
+  "payoff_in": 1,
   "layout": 3,
   "power_hash": "f006c0e0f49fd949"
  },
  "pool": "standard",
  "opt_pad": 183,
  "ctx_pad": 477,
- "step": 7200,
- "checkpoint": "attn_upF_r18.pt",
+ "step": 7201,
+ "checkpoint": "attn_crB_r7.pt",
  "tensors": [
   {
    "name": "opt_W",
@@ -812,40 +817,120 @@
    "offset": 9996804
   },
   {
+   "name": "gf_card.weight",
+   "shape": [
+    128,
+    14
+   ],
+   "offset": 10062340
+  },
+  {
+   "name": "gf_glob.weight",
+   "shape": [
+    128,
+    14
+   ],
+   "offset": 10069508
+  },
+  {
+   "name": "vf_card.weight",
+   "shape": [
+    128,
+    24
+   ],
+   "offset": 10076676
+  },
+  {
+   "name": "vf_row.weight",
+   "shape": [
+    128,
+    28
+   ],
+   "offset": 10088964
+  },
+  {
+   "name": "vf_bon.weight",
+   "shape": [
+    128,
+    10
+   ],
+   "offset": 10103300
+  },
+  {
+   "name": "vf_glob.weight",
+   "shape": [
+    128,
+    2
+   ],
+   "offset": 10108420
+  },
+  {
+   "name": "rr_row.weight",
+   "shape": [
+    128,
+    6
+   ],
+   "offset": 10109444
+  },
+  {
+   "name": "rr_give.weight",
+   "shape": [
+    128,
+    128
+   ],
+   "offset": 10112516
+  },
+  {
+   "name": "rr_gnum.weight",
+   "shape": [
+    128,
+    8
+   ],
+   "offset": 10178052
+  },
+  {
+   "name": "rp_row.weight",
+   "shape": [
+    128,
+    30
+   ],
+   "offset": 10182148
+  },
+  {
    "name": "card_table",
    "shape": [
     512,
     89
    ],
-   "offset": 10062340
+   "offset": 10197508
   },
   {
    "name": "card_row",
    "shape": [
     448
    ],
-   "offset": 10244612
+   "offset": 10379780
   },
   {
    "name": "fact_mask",
    "shape": [
     119
    ],
-   "offset": 10246404
+   "offset": 10381572
   },
   {
    "name": "act_class",
    "shape": [
     162
    ],
-   "offset": 10246880
+   "offset": 10382048
   },
   {
    "name": "hab_of_act",
    "shape": [
     162
    ],
-   "offset": 10247528
+   "offset": 10382696
   }
  ]
 }

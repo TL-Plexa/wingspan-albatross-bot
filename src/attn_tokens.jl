@@ -113,8 +113,8 @@ end
     return (:fkm in N) ? :(Val(true)) : :(Val(false))
 end
 @inline form_of(::Val{false}, S, C, g) = 0
-@inline form_tokens!(::Val{false}, S, C, T, g, k, nc) = nothing
-@inline form_row!(::Val{false}, S, C, P, W, g, p, a, f) = nothing
+@inline form_tokens!(::Val{false}, S, C, P, T, g, k, nc, p) = nc
+@inline form_row!(::Val{false}, S, C, P, W, g, p, a, f) = 0
 @inline fan_put!(S, C, P, T, ::Nothing, FB, FX, g, k, p, o) = nothing
 @inline fan_bkn!(S, C, P, ::Nothing, FKX, fx, g, k, p, o) = nothing
 @inline fan_src!(::Val{false}, S, C, T, CO, g, k, p) = false
@@ -431,7 +431,7 @@ function at_tokens!(S, C, P, W, T, g, k, p, o)
     ph = gi(S, g, F_PHASE)
     @inbounds T.ncard[k] = Int16(j); @inbounds T.pendtok[k] = Int8(pend)
     @inbounds T.phase[k] = Int8(ph); @inbounds T.keyi[k] = Int8(at_keyi(at_key(ph)))
-    form_tokens!(form_fx(T), S, C, T, g, k, j)
+    j = form_tokens!(form_fx(T), S, C, P, T, g, k, j, p)
     return j
 end
 
@@ -480,7 +480,7 @@ function at_rows!(S, C, P, W, T, g, m, p, o, key, k, r0, n, nc)
             fp_grp_opt2!(S, C, P, W, W, g, p, o, b)
             _, cd = opt2_card(S, C, g, p, o, b)
             ot = copt_row!(fx, S, C, W, g, o, a, b)
-            form_row!(ffm, S, C, P, W, g, p, a, fo)
+            cf = form_row!(ffm, S, C, P, W, g, p, a, fo); cf > 0 && (cd = cf)
             r += 1; at_put_row!(W, T, g, r, FP_OPT2_G, a, cd, k, nc)
             ot && (@inbounds T.opttok[r] = Int8(-2))
         end

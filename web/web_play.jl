@@ -2,7 +2,7 @@ include(joinpath(@__DIR__, "attn_pick_service.jl"))
 include(joinpath(root, "src", "bird_first.jl"))
 using Random
 
-const WP_CKPT = joinpath(DP_CKPT, "attn_upF_r18")
+const WP_CKPT = joinpath(DP_CKPT, "attn_crB_r7")
 const WP_MAIN = get(ENV, "WP_MAIN", root)
 const WP_GAMES = joinpath(WP_MAIN, "play_games")
 const WP_MASTER = joinpath(WP_MAIN, "data", "cards", "master.json")
@@ -14,7 +14,7 @@ const WP_SWITCHES = [k => (v isa Bool ? (v ? "1" : "0") : String(v)) for (k, v) 
     "WZ_RESET_CHOICE" => RESET_CHOICE, "WZ_GALAH_CHOICE" => GALAH_CHOICE, "WZ_PB_FOOD_CHOICE" => PB_FOOD_CHOICE, "WZ_PB_ON_TOP" => PB_ON_TOP,
     "WZ_EXTRA_CARD_CHOICE" => EXTRA_CARD_CHOICE, "WZ_RESET_FOOD_CHOICE" => RESET_FOOD_CHOICE, "WZ_OPTIONAL_GAINS" => OPTIONAL_GAINS,
     "WZ_TEMP_CARDS" => TEMP_CARDS, "WZ_OPTIONAL_START" => OPTIONAL_START, "WZ_OPTIONAL_OTHER" => OPTIONAL_OTHER,
-    "WZ_SIDE_CHOICE" => SIDE_CHOICE, "WZ_HIDDEN_INFO" => HIDDEN_INFO, "WZ_SPLIT_KEYS" => SPLIT_KEYS,
+    "WZ_SIDE_CHOICE" => SIDE_CHOICE, "WZ_HIDDEN_INFO" => HIDDEN_INFO, "WZ_SPLIT_KEYS" => SPLIT_KEYS, "WZ_RAVEN_R1" => RAVEN_R1,
     "WZ_FANPACKS" => join((s for (s, on) in zip(FAN_SLUGS, FAN_PACKS) if on), ","), "WZ_CACHE_PAY_CHOICE" => CACHE_PAY_CHOICE)]
 
 wp_json(@nospecialize(x)) = (io = IOBuffer(); wp_json!(io, x); String(take!(io)))

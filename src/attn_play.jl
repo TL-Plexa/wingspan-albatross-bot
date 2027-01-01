@@ -9,6 +9,8 @@ include(joinpath(@__DIR__, "fan_opt.jl"))
 include(joinpath(@__DIR__, "gift_opt.jl"))
 include(joinpath(@__DIR__, "val_opt.jl"))
 include(joinpath(@__DIR__, "form_key.jl"))
+include(joinpath(@__DIR__, "rare_opt.jl"))
+include(joinpath(@__DIR__, "row_payoff.jl"))
 
 const DP_PLAIN = 1; const DP_ATTN = 2
 const DP_MAXREGS = 128
@@ -50,6 +52,8 @@ function dev_policy(spec::AbstractString, G::Integer, P, C, Xd)
         N.gift && (T = gift_attach(T, G))
         N.val && (T = val_attach(T, G, C))
         N.form && (T = form_attach(T))
+        N.rare && (T = rare_attach(T, C))
+        N.payoff && (T = payoff_attach(T, C))
         return DevPol(DP_ATTN, String(spec), W, B, N, T)
     end
     error("policy spec $(spec): expected fast:NET.json or attn:EXPORT")
@@ -72,11 +76,12 @@ end
 @inline function dp_soft_row(T, g, temp, sw, n)
     r1 = Int(@inbounds T.gp[g, 2]); no = Int(@inbounds T.gp[g, 3])
     h = dp_mix(sw ⊻ dp_mix(UInt64(n)))
-    br, best, tr, top = 0, -Inf32, 0, -Inf32
+    br, best, tr, top = 0, -Inf32, 0, -Inf32; j = 0
     for r in r1:r1 + no - 1
         l = @inbounds T.logit[r]
+        l == -Inf32 && continue
         l > top && (top = l; tr = r)
-        u = (Float32(dp_mix(h + UInt64(r - r1)) >> 40) + 0.5f0) * 5.9604645f-8
+        u = (Float32(dp_mix(h + UInt64(j)) >> 40) + 0.5f0) * 5.9604645f-8; j += 1
         sc = l / temp - log(-log(u))
         sc > best && (best = sc; br = r)
     end

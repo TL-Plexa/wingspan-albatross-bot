@@ -44,6 +44,8 @@ struct AttnNetW
     gift::Bool
     val::Bool
     form::Bool
+    rare::Bool
+    payoff::Bool
 end
 
 function at_read_export(prefix::AbstractString)
@@ -220,7 +222,21 @@ function at_load(prefix::AbstractString)
     end
     form = Int(get(cfg, :form_fix, 0)) == 1
     form && !(lay == 3 && copt) && error("$(prefix): cfg form_fix 1 needs token layout 3 and card_opt 1")
-    return AttnNetW(d, nh, nl, lay, w, Int16.(host["card_row"]), pool, String(prefix), light, plan, key, bopt, copt, cofix, fan, fanfix, gift, val, form)
+    rare = Int(get(cfg, :rare_in, 0)) == 1
+    if rare
+        val && bopt || error("$(prefix): cfg rare_in 1 needs val_in 1 and bonus_opt 1")
+        for (n, k) in RR_LAYERS
+            haskey(host, n * ".weight") && size(host[n * ".weight"]) == (k == 0 ? d : k, d) || error("$(prefix): cfg rare_in 1 needs $(n).weight of PyTorch shape ($(d), $(k == 0 ? d : k)): convert the net again (python/attn_rareopt.py --convert)")
+            w[n * ".W"] = CuArray(permutedims(host[n * ".weight"]))
+        end
+    end
+    payoff = Int(get(cfg, :payoff_in, 0)) == 1
+    if payoff
+        val || error("$(prefix): cfg payoff_in 1 needs val_in 1")
+        haskey(host, "rp_row.weight") && size(host["rp_row.weight"]) == (RP_W, d) || error("$(prefix): cfg payoff_in 1 needs rp_row.weight of PyTorch shape ($(d), $(RP_W)): convert the net again (python/attn_payoff.py --convert)")
+        w["rp_row.W"] = CuArray(permutedims(host["rp_row.weight"]))
+    end
+    return AttnNetW(d, nh, nl, lay, w, Int16.(host["card_row"]), pool, String(prefix), light, plan, key, bopt, copt, cofix, fan, fanfix, gift, val, form, rare, payoff)
 end
 
 @inline at_b(c, k, j, b) = Int(@inbounds c[k, j, b])
@@ -294,7 +310,7 @@ function at_rowidx_kernel!(TOK, GLB, PND, CLS, QPH, KEY, BON, og, act, opttok, p
         PND[i] = Int32(pt >= 0 ? base + min(pt, Sc - 1) + 1 : 0)
         ac = a
         if form && Int(keyi[k]) == 5
-            (A_HAND <= a <= A_HAND + 39 && opt[9, r] == Float16(1)) && (ac = A_TRAY_DECK)
+            ((A_HAND <= a <= A_HAND + 39 || A_NUMERIC <= a <= A_NUMERIC + 9 || a == A_YES || a == A_NO) && opt[9, r] == Float16(1)) && (ac = A_TRAY_DECK)
             (A_NUMERIC <= a <= A_NUMERIC + 9 && opt[4, r] == Float16(1)) && (ac = A_HAND)
         end
         CLS[i] = Int32(acls[ac + 1] + 1); QPH[i] = Int32(clamp(Int(phase[k]), 0, 22) + 1); KEY[i] = Int32(clamp(Int(keyi[k]), 1, 5))
@@ -459,6 +475,11 @@ function at_score!(A::AttnNetW, T, Hf, S, Sc, nd, r0, r1)
         ht = ht .+ fl; o = o .+ fo
     end
     A.val && (o = o .+ val_rows(A, T, nd, r0, nr))
+    if A.rare
+        rl, rn = rare_rows(A, T, nd, r0, nr)
+        ht = ht .+ rl; o = o .+ rn
+    end
+    A.payoff && (o = o .+ payoff_rows(A, T, r0, nr))
     q = vcat(ht, at_cols(Hf, GLB), at_cols(Hf, PND, w["no_pend"]), e, o)
     y = at_ln(q, w["score.0.w"], w["score.0.b"])
     y = at_gelu.(w["score.1.W"] * y .+ w["score.1.b"])

@@ -108,7 +108,7 @@ function ap_warm(X)
 end
 
 function main(args)
-    o = Dict("--net" => "attn:" * joinpath(DP_CKPT, "attn_upF_r18"), "--port" => "9378")
+    o = Dict("--net" => "attn:" * joinpath(DP_CKPT, "attn_crB_r7"), "--port" => "9378")
     i = 1
     while i <= length(args)
         haskey(o, args[i]) || error("unknown argument $(args[i])"); o[args[i]] = args[i + 1]; i += 2
